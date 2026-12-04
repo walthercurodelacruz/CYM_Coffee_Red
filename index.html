@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CYM_Coffee_Red Web Flasher</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="favicon-32.png">
+    <meta name="description" content="CYM_Coffee_Red browser flasher and serial monitor across ESP32-C5, ESP32, and ESP32-S3 boards.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg:#050e05;
+        --card:rgba(4,14,4,0.88);
+        --accent:#39ff14;
+        --accent2:#ffe600;
+        --text:#d8ffd8;
+        --muted:#7ab87a;
+        --border:rgba(57,255,20,0.18);
+        --error:#ff5555;
+        --ok:#39ff14;
+      }
+      * { box-sizing:border-box; }
+
+      body {
+        margin:0;
+        min-height:100vh;
+        padding:32px 18px 120px;
+        font-family:"Space Grotesk",system-ui,sans-serif;
+        color:var(--text);
+        background:url('lab_bg.png') center/cover fixed no-repeat;
+      }
+
+      body::before {
+        content:'';
+        position:fixed;
+        inset:0;
+        background:rgba(0,6,0,0.62);
+        z-index:0;
+        pointer-events:none;
+      }
+
+      .deedee {
+        position:fixed;
+        bottom:0;
+        right:0;
+        height:310px;
+        pointer-events:none;
+        z-index:200;
+        filter:drop-shadow(0 0 18px rgba(57,255,20,0.25));
+        transform-origin:bottom right;
+        transition:transform .3s ease;
+      }
+      .deedee:hover { transform:scale(1.04) rotate(-2deg); }
+
+      @keyframes nuclear-pulse {
+        0%,100% { box-shadow: 0 0 12px 2px rgba(255,30,30,0.7), 0 0 30px 6px rgba(255,0,0,0.4); }
+        50%      { box-shadow: 0 0 24px 6px rgba(255,60,60,1.0), 0 0 60px 16px rgba(255,0,0,0.6); }
+      }
+      .flash-armed {
+        background: linear-gradient(135deg, #cc0000, #ff2222) !important;
+        animation: nuclear-pulse 1.4s ease-in-out infinite !important;
+        color: #fff !important;
+      }
+
+      .container { max-width:1160px; margin:0 auto; display:grid; gap:16px; position:relative; z-index:1; }
+
+      a { color:inherit; }
+      code, .mono, .log { font-family:Consolas,"Liberation Mono",monospace; }
+
+      header {
+        border:1px solid var(--border);
+        border-radius:20px;
+        padding:20px 24px 24px;
+        background:var(--card);
+        backdrop-filter:blur(10px);
+        box-shadow:0 0 40px rgba(57,255,20,0.08), 0 20px 60px rgba(0,0,0,0.55);
+        display:grid;
+        grid-template-columns:auto 1fr;
+        gap:0 24px;
+        align-items:center;
+      }
+      .logo-wrap {
+        grid-row:1/4;
+        display:flex;
+        align-items:center;
+      }
+      .logo-img {
+        height:130px;
+        width:auto;
+        display:block;
+        filter:drop-shadow(0 0 16px rgba(57,255,20,0.4));
+      }
+
+      .eyebrow {
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        padding:5px 12px;
+        border-radius:999px;
+        font-size:11.5px;
+        letter-spacing:.07em;
+        text-transform:uppercase;
+        border:1px solid var(--border);
+        color:var(--muted);
+        background:rgba(57,255,20,0.05);
+        width:fit-content;
+      }
+      header p { margin:6px 0 0; color:var(--muted); line-height:1.5; font-size:14px; }
+      .hero-meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+      .pill {
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        padding:5px 10px;
+        border-radius:10px;
+        font-size:13px;
+        border:1px solid var(--border);
+        background:rgba(57,255,20,0.04);
+      }
+      .pill strong { color:var(--text); }
+      .hero-cta { margin-top:16px; }
+      .hero-cta a {
+        display:inline-flex;
+        align-items:center;
+        gap:10px;
+        min-height:48px;
+        padding:12px 18px;
+        border-radius:14px;
+        text-decoration:none;
+        font-weight:700;
+        color:#050e05;
+        background:linear-gradient(135deg, var(--accent2), var(--accent));
+        box-shadow:0 10px 28px rgba(255,230,0,0.28), 0 0 22px rgba(57,255,20,0.18);
+      }
+      .hero-cta a:hover { transform:translateY(-1px); box-shadow:0 14px 34px rgba(255,230,0,0.38), 0 0 30px rgba(57,255,20,0.28); }
+      .hero-cta span { font-size:12px; font-weight:600; opacity:.82; text-transform:uppercase; letter-spacing:.05em; }
+
+      .split { display:grid; grid-template-columns:1.3fr 1fr; gap:14px; }
+      .stack { display:grid; gap:14px; align-content:start; }
+
+      .card {
+        border-radius:16px;
+        padding:18px;
+        background:var(--card);
+        backdrop-filter:blur(10px);
+        border:1px solid var(--border);
+        box-shadow:0 0 20px rgba(57,255,20,0.05), 0 10px 30px rgba(0,0,0,0.4);
+      }
+      .card h2 { margin:0 0 10px; font-size:17px; color:var(--accent); text-shadow:0 0 12px rgba(57,255,20,0.4); }
+      .controls { display:flex; flex-direction:column; gap:14px; }
+
+      button, .button-link {
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-height:44px;
+        padding:12px 18px;
+        border-radius:12px;
+        font-size:14px;
+        font-weight:600;
+        text-decoration:none;
+        transition:transform .08s ease, box-shadow .2s;
+      }
+      button {
+        border:none;
+        cursor:pointer;
+        color:#050e05;
+        background:linear-gradient(135deg, var(--accent), #80ff50);
+        box-shadow:0 8px 24px rgba(57,255,20,0.35);
+      }
+      button:hover:not(:disabled), .button-link:hover { transform:translateY(-1px); box-shadow:0 12px 32px rgba(57,255,20,0.5); }
+      button:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
+      .ghost, .button-link {
+        color:var(--text);
+        background:rgba(57,255,20,0.05);
+        box-shadow:inset 0 0 0 1px var(--border);
+      }
+      .ghost:hover { background:rgba(57,255,20,0.1); }
+
+      .check, select, .text-input {
+        border:1px solid rgba(57,255,20,0.2);
+        background:#061406;
+        color:var(--text);
+        border-radius:12px;
+      }
+      .check { display:inline-flex; align-items:center; gap:10px; padding:10px 12px; font-size:13px; font-weight:600; user-select:none; cursor:pointer; }
+      .check input { width:16px; height:16px; accent-color:var(--accent); }
+      select, .text-input { padding:10px 12px; font-size:13px; }
+      select option { background:#f4fff4; color:#061406; }
+      select option:checked { background:#39ff14; color:#061406; }
+      .text-input { flex:1; min-width:220px; }
+      select:focus, .text-input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 2px rgba(57,255,20,0.2); }
+
+      .status-line, .actions { display:flex; flex-wrap:wrap; gap:10px; }
+      .hint { padding:10px 12px; border-radius:12px; font-size:12.5px; line-height:1.45; border:1px solid rgba(57,255,20,0.12); background:rgba(57,255,20,0.03); }
+      .hint strong { color:var(--text); }
+      .log {
+        min-height:140px;
+        max-height:240px;
+        overflow-y:auto;
+        padding:12px;
+        border-radius:12px;
+        border:1px solid var(--border);
+        background:rgba(0,8,0,0.5);
+        color:#80c080;
+        font-size:13px;
+        line-height:1.45;
+        white-space:pre-wrap;
+        word-break:break-word;
+      }
+      .progress { width:100%; height:10px; overflow:hidden; border-radius:999px; border:1px solid var(--border); background:rgba(57,255,20,0.06); }
+      .progress span { display:block; width:0%; height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2)); transition:width .12s ease; box-shadow:0 0 8px rgba(57,255,20,0.6); }
+
+      .steps { display:grid; gap:8px; margin:12px 0 0; padding:0; }
+      .steps li { list-style:none; padding:10px 12px; border-radius:12px; line-height:1.5; border:1px solid rgba(57,255,20,0.1); background:rgba(57,255,20,0.03); }
+
+      .badge { display:inline-block; padding:2px 10px; border-radius:999px; border:1px solid rgba(57,255,20,0.4); background:rgba(57,255,20,0.12); color:var(--ok); font-size:12px; }
+
+      .selector-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .selector-label { font-size:13px; font-weight:600; color:var(--muted); min-width:48px; }
+      .sel-btn { min-height:32px; padding:6px 14px; border-radius:8px; font-size:13px; font-weight:600; color:var(--text); background:rgba(57,255,20,0.04); box-shadow:inset 0 0 0 1px var(--border); }
+      .sel-btn.active { color:#050e05; background:linear-gradient(135deg, var(--accent), #80ff50); box-shadow:0 4px 14px rgba(57,255,20,0.35); }
+
+      .dev-warn { padding:10px 12px; border-radius:12px; font-size:12.5px; line-height:1.45; border:1px solid rgba(255,200,0,.4); background:rgba(255,200,0,.06); color:#ffc040; }
+      .dev-warn strong { color:#ffe060; }
+
+      .link-grid { display:grid; gap:10px; margin-top:12px; }
+      .link-grid a { display:flex; justify-content:space-between; gap:12px; min-height:46px; padding:12px 14px; border-radius:12px; text-decoration:none; border:1px solid rgba(57,255,20,0.1); background:rgba(57,255,20,0.03); }
+      .link-grid a:hover { border-color:rgba(57,255,20,0.3); background:rgba(57,255,20,0.07); }
+      .link-grid a span { color:var(--muted); font-size:13px; }
+
+      .error { color:var(--error); }
+
+      footer {
+        position:relative;
+        z-index:1;
+        margin-top:18px;
+        color:var(--muted);
+        font-size:13px;
+        text-align:center;
+      }
+      footer a { text-decoration:none; border-bottom:1px solid transparent; }
+      footer a:hover { border-bottom-color:currentColor; }
+
+      @media (max-width:980px) {
+        body { padding:20px 14px 180px; }
+        .split { grid-template-columns:1fr; }
+        header { grid-template-columns:1fr; }
+        .logo-wrap { grid-row:auto; justify-content:center; margin-bottom:12px; }
+        .logo-img { height:100px; }
+        .deedee { height:190px; }
+      }
+    </style>
+  </head>
+  <body>
+    <img class="deedee" src="deedee.png" alt="DeeDee">
+
+    <div class="container">
+      <header>
+        <div class="logo-wrap">
+          <a href="https://github.com/walthercurodelacruz/CYM_Coffee_Red" target="_blank" rel="noopener" style="display:block;line-height:0;">
+            <img class="logo-img" src="coffee_red_logo.jpg" alt="CYM_Coffee_Red Logo" style="border-radius:12px;">
+          </a>
+          <div style="text-align:center;font-size:11px;margin-top:6px;opacity:.8;">CYM_Coffee_Red · Based on Cheap Yellow Monster (<a href="https://lab5.eu.com/" target="_blank" rel="noopener" style="color:inherit;">LAB5</a>)</div>
+        </div>
+        <div class="eyebrow">CYM_Coffee_Red &nbsp;·&nbsp; NM-CYD-C5 + NM-RF-HAT · Classic CYD · WS-C5 · ES3C35P</div>
+        <p id="headerDesc">Web Serial flasher powered by esptool-js. Select your board, then flash firmware directly from your browser — no software install required.</p>
+        <div class="hero-meta">
+          <span class="pill" id="chipPill"><strong>Chip</strong> ESP32-C5</span>
+          <span class="pill" id="boardPill"><strong>Board</strong> NM-CYD-C5</span>
+          <span class="pill" id="offsetsPill"><strong>Offsets</strong> 0x2000 / 0x8000 / 0x10000</span>
+          <span class="pill" id="versionPill"><strong>Version</strong> loading</span>
+        </div>
+        <div class="hero-cta"><a href="https://github.com/walthercurodelacruz/CYM_Coffee_Red#readme" target="_blank" rel="noopener noreferrer">📘 Guía / Project README <span>opens new window</span></a></div>
+      </header>
+
+      <div class="split">
+        <div class="stack">
+          <div class="card">
+            <h2>Control</h2>
+            <div class="controls">
+
+              <!-- Channel (branch) selector -->
+              <div class="selector-row">
+                <span class="selector-label">Channel</span>
+                <button class="sel-btn active" data-ch="stable">Stable</button>
+                <button class="sel-btn" data-ch="dev">Dev</button>
+              </div>
+
+              <!-- Board selector — buttons are injected by renderBoardButtons() from the
+                   BOARDS object, filtered to DEFAULT_BOARD_IDS unless ?beta=1 is in the
+                   URL (see the boot section at the bottom of the script). -->
+              <div class="selector-row" id="boardSelectorRow">
+                <span class="selector-label">Board</span>
+              </div>
+
+              <div id="devWarning" class="dev-warn" style="display:none;"><strong>Development build</strong> &mdash; binaries fetched live from the <code>Jimgat_Dev</code> branch. May be unstable.</div>
+              <div id="betaBoardWarning" class="dev-warn" style="display:none;"><strong>Development-channel board — not stable</strong> &mdash; Development channel only; not stable. Hardware qualification and field feedback are still pending.</div>
+
+              <div class="actions">
+                <button id="connectBtn">Connect</button>
+                <button id="flashBtn" class="ghost" disabled>Flash All</button>
+                <button id="quickFlashBtn" class="ghost" disabled title="Flash only the app binary @ 0x10000 (skips bootloader + partition table)">Quick Flash</button>
+                <label class="check"><input id="eraseAll" type="checkbox">Erase</label>
+                <select id="baudSelect" aria-label="Baud rate">
+                  <option value="115200">115200 baud (reliable)</option>
+                  <option value="460800">460800 baud</option>
+                  <option value="921600">921600 baud</option>
+                </select>
+              </div>
+              <div class="status-line">
+                <span id="statusText">Ready to connect.</span>
+                <span id="chipText" class="pill" style="display:none;"></span>
+                <span id="manifestText" class="pill" style="display:none;"></span>
+              </div>
+              <div class="hint"><strong>Erase</strong> does a full flash erase before writing the images. Use it only when recovering from bad partitions, bootloops, or stale NVS config. Normal updates do not need it.</div>
+              <div class="progress"><span id="progressBar"></span></div>
+              <div class="log" id="log"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Serial monitor</h2>
+            <p>Independent UART terminal mode for reading and writing serial data directly from the browser.</p>
+            <div class="controls" style="margin-top:12px;">
+              <div class="actions">
+                <button id="monitorBtn" class="ghost">Monitor</button>
+                <select id="monitorBaudSelect" aria-label="Monitor baud rate">
+                  <option value="115200">115200 baud</option>
+                  <option value="460800">460800 baud</option>
+                  <option value="921600">921600 baud</option>
+                </select>
+                <button id="clearMonitorBtn" class="ghost">Clear</button>
+              </div>
+              <div class="status-line"><span id="monitorStatusText">Monitor disconnected.</span></div>
+              <div class="log" id="monitorLog"></div>
+              <div class="actions">
+                <input id="monitorInput" class="text-input" type="text" placeholder="Type text to send over UART">
+                <button id="monitorSendBtn" class="ghost" disabled>Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h2>Release info</h2>
+            <p id="releaseInfo">Loading manifest.</p>
+            <ul class="steps">
+              <li><strong>ROM mode:</strong> hold BOOT, plug the board in via USB-C, then release BOOT.</li>
+              <li><strong>Close serial hogs:</strong> quit any terminal monitors or apps holding the COM port before connecting.</li>
+              <li><strong>Stuck?</strong> Unplug, click Connect, then plug in again while holding BOOT.</li>
+              <li><strong>After flash:</strong> press RESET if the board does not auto-reboot. Insert a FAT32 MicroSD card (&le; 32 GB) before booting.</li>
+              <li><strong>Power:</strong> use a clean 5 V USB supply rated &ge; 500 mA. Undervoltage is the most common cause of reset loops during WiFi scanning.</li>
+              <li><strong>SD card resources:</strong> after provisioning the card (Settings &rarr; SD Card), grab the OUI vendor table and MIFARE key dictionary from <a href="https://github.com/JimGat/CYM-SD-Assets" target="_blank" rel="noopener">CYM-SD-Assets</a> and copy them into place for BLE vendor lookup and extended card cracking.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h2>Direct downloads</h2>
+            <p>Same binaries used by this flasher.</p>
+            <div class="link-grid" id="downloadLinks">
+              <a id="dlFull" href="../binaries-esp32c5/CYM-NM28C5-full.bin"><code id="dlFullName">CYM-NM28C5-full.bin</code><span>Complete image (flash at 0x0000)</span></a>
+              <a id="dlApp" href="../binaries-esp32c5/CYM-NM28C5.bin"><code id="dlAppName">CYM-NM28C5.bin</code><span>Main application (0x10000)</span></a>
+              <a id="dlBoot" href="../binaries-esp32c5/bootloader.bin"><code>bootloader.bin</code><span>Bootloader (0x2000)</span></a>
+              <a id="dlPart" href="../binaries-esp32c5/partition-table.bin"><code>partition-table.bin</code><span>Partition table (0x8000)</span></a>
+              <a id="dlManifest" href="manifest.json"><code id="dlManifestName">manifest.json</code><span>Web flasher manifest</span></a>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Browser support</h2>
+            <p>Chrome or Edge on desktop over HTTPS. Web Serial is required for both flashing and monitor mode. Firefox and Safari are not supported.</p>
+          </div>
+
+          <div class="card">
+            <h2>Support this project</h2>
+            <p>If you find this toolkit useful and would like to support its continued development, consider buying the developer a coffee!</p>
+            <div style="margin-top:14px;">
+              <a href="https://buymeacoffee.com/wjvasxixlg" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:10px; min-height:44px; padding:12px 18px; border-radius:12px; text-decoration:none; font-weight:600; color:#050e05; background:linear-gradient(135deg, #FFDD00, #FFE600); box-shadow:0 8px 24px rgba(255,221,0,0.35);">
+                &#x2615; Buy Me a Coffee
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <a id="repoLink" href="https://github.com/walthercurodelacruz/CYM_Coffee_Red">walthercurodelacruz/CYM_Coffee_Red</a> &mdash;
+      <a href="https://github.com/JimGat/CYM-SD-Assets" target="_blank" rel="noopener">SD Card Assets</a> &mdash;
+      <a href="https://discord.gg/Vuq2SmCbk5" target="_blank" rel="noopener">LAB5 Discord</a> &mdash;
+      <span id="pageVersion" class="mono">Web flasher v2.11.0</span>
+    </footer>
+
+    <script type="module">
+      // tasmota-webserial-esptool v9.2.23 — fixes ESP32-C5 OPI PSRAM Flash ID:0
+      import { connectWithPort } from "https://esm.sh/tasmota-webserial-esptool@9.2.23";
+
+      const ui = {
+        status:        document.getElementById("statusText"),
+        chip:          document.getElementById("chipText"),
+        manifest:      document.getElementById("manifestText"),
+        version:       document.getElementById("versionPill"),
+        release:       document.getElementById("releaseInfo"),
+        log:           document.getElementById("log"),
+        progress:      document.getElementById("progressBar"),
+        connectBtn:    document.getElementById("connectBtn"),
+        flashBtn:      document.getElementById("flashBtn"),
+        quickFlashBtn: document.getElementById("quickFlashBtn"),
+        eraseAll:      document.getElementById("eraseAll"),
+        baud:          document.getElementById("baudSelect"),
+        repoLink:      document.getElementById("repoLink"),
+        pageVersion:   document.getElementById("pageVersion"),
+        monitorBtn:    document.getElementById("monitorBtn"),
+        monitorBaud:   document.getElementById("monitorBaudSelect"),
+        clearMonitorBtn: document.getElementById("clearMonitorBtn"),
+        monitorStatus: document.getElementById("monitorStatusText"),
+        monitorLog:    document.getElementById("monitorLog"),
+        monitorInput:  document.getElementById("monitorInput"),
+        monitorSendBtn: document.getElementById("monitorSendBtn"),
+        devWarning:    document.getElementById("devWarning"),
+        betaBoardWarning: document.getElementById("betaBoardWarning"),
+        boardSelectorRow: document.getElementById("boardSelectorRow"),
+        boardPill:     document.getElementById("boardPill"),
+        chipPill:      document.getElementById("chipPill"),
+        offsetsPill:   document.getElementById("offsetsPill"),
+        headerDesc:    document.getElementById("headerDesc"),
+        dlFull:        document.getElementById("dlFull"),
+        dlFullName:    document.getElementById("dlFullName"),
+        dlApp:         document.getElementById("dlApp"),
+        dlAppName:     document.getElementById("dlAppName"),
+        dlBoot:        document.getElementById("dlBoot"),
+        dlPart:        document.getElementById("dlPart"),
+        dlManifest:    document.getElementById("dlManifest"),
+        dlManifestName: document.getElementById("dlManifestName"),
+      };
+
+      // Board definitions — add new boards here.
+      // All channels use raw.githubusercontent.com for consistency across SoCs.
+      // Stable = main branch; Dev = Jimgat_Dev branch.
+      const BRANCH = { stable: "main", dev: "Jimgat_Dev" };
+      const raw = (branch, soc, path) => {
+        const repo = repoInfo();
+        return `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/${branch}/${soc}/${path}`;
+      };
+
+      const BOARDS = {
+        "nm-cyd-c5": {
+          label:   "NM-CYD-C5",
+          chip:    "ESP32-C5",
+          soc:     "ESP32C5",
+          desc:    "Primary / preferred board — NM-CYD-C5 WiFi 6 &amp; BLE security toolkit (ESP32-C5, 16 MB flash, 8 MB PSRAM, NM-RF-HAT support).",
+          binDir:  "binaries-esp32c5",
+          appBin:  "CYM-NM28C5.bin",
+          fullBin: "CYM-NM28C5-full.bin",
+          manifest: "docs/manifest.json",
+          bootOffset: "0x2000", // ESP32-C5
+          beta:    false, // original board — not beta
+        },
+        "ws-c5-28": {
+          label:   "WS-C5-28",
+          chip:    "ESP32-C5",
+          soc:     "ESP32C5",
+          desc:    "Waveshare ESP32-C5-Touch-LCD-2.8 (ESP32-C5, 32 MB flash, 8 MB PSRAM, capacitive touch, I2C backlight).",
+          binDir:  "binaries-ws-c5-28",
+          appBin:  "CYM-WS-C5-28.bin",
+          fullBin: "CYM-WS-C5-28-full.bin",
+          manifest: "docs/manifest.ws-c5-28.json",
+          bootOffset: "0x2000", // ESP32-C5
+          beta:    false, // promoted to fully supported in the v2.14.00 release
+        },
+        "pancake-c5": {
+          label:   "Pancake-C5 DIY",
+          chip:    "ESP32-C5",
+          soc:     "ESP32C5",
+          desc:    "Development channel only; not stable. C5Lab Pancake DIY (ESP32-C5, 3.5-inch 480x320 display, FT6336U capacitive touch, 8 MB flash/PSRAM). Remote hardware qualification pending. Dedicated to D3h420, Janek, and OyczE.",
+          binDir:  "binaries-pancake-c5",
+          appBin:  "CYM-Pancake-C5.bin",
+          fullBin: "CYM-Pancake-C5-full.bin",
+          manifest: "docs/manifest.pancake-c5.json",
+          bootOffset: "0x2000",
+          beta:    true,
+        },
+        "cyd-2432s028-l": {
+          label: "CYD-2432S028-L",
+          chip: "ESP32", soc: "ESP32",
+          desc: "Owner-tested alternate CYD mapping (PR25), approved for Stable v3.0.37. Native 240x320; landscape fallback; saved orientation wins. Not a replacement for generic CYD or HackerBox.",
+          binDir: "binaries-cyd-2432s028-l",
+          appBin: "CYM-CYD-2432S028-L.bin",
+          fullBin: "CYM-CYD-2432S028-L-full.bin",
+          manifest: "docs/manifest.cyd-2432s028-l.json",
+          bootOffset: "0x1000", beta: false,
+          stableAvailable: true,
+        },
+        "hackerbox-cyd": {
+          label: "HackerBox CYD",
+          chip: "ESP32", soc: "ESP32",
+          desc: "HackerBox Amberjack 0131 Classic CYD. Owner-promoted; shown by default. Stable firmware available; check the selected version below.",
+          binDir: "binaries-hackerbox-cyd",
+          appBin: "CYM-HackerBox-CYD.bin",
+          fullBin: "CYM-HackerBox-CYD-full.bin",
+          manifest: "docs/manifest.hackerbox-cyd.json",
+          bootOffset: "0x1000", beta: false,
+          stableAvailable: true, // v3.0.0 includes verified HackerBox artifacts on main
+        },
+        "cyd-2432s028": {
+          label:   "CYD-2432S028",
+          chip:    "ESP32",
+          soc:     "ESP32",
+          desc:    "Classic CYD ESP32-2432S028 (ESP32 dual-core, 4 MB flash, ILI9341 320x240, XPT2046 touch, NM-RF-HAT via SD Card Shim).",
+          binDir:  "binaries-cyd-2432s028",
+          appBin:  "CYM-CYD-2432S028.bin",
+          fullBin: "CYM-CYD-2432S028-full.bin",
+          manifest: "docs/manifest.cyd-2432s028.json",
+          bootOffset: "0x1000", // ESP32 (NOT 0x2000)
+          beta:    false, // promoted to fully supported in the v2.14.00 release
+        },
+        "ws-c5-35": {
+          label:   "WS-C5-35",
+          chip:    "ESP32-C5",
+          soc:     "ESP32C5",
+          desc:    "Waveshare ESP32-C5-Touch-LCD-3.5 (ESP32-C5, 32 MB flash, 8 MB PSRAM, ST7796 320x480 SPI display, FT6336 capacitive touch, CH32V006 IO expander). Display/touch and RTC holdover tested by owner; GPIO28 GPS LOCK also confirmed, GPS RX=28 at 9600 baud, TX disabled. Battery percentage is estimated. Camera, audio and IMU support remain unqualified.",
+          binDir:  "binaries-ws-c5-35",
+          appBin:  "CYM-WS-C5-35.bin",
+          fullBin: "CYM-WS-C5-35-full.bin",
+          manifest: "docs/manifest.ws-c5-35.json",
+          bootOffset: "0x2000", // ESP32-C5
+          beta:    false,
+        },
+        "ws-s3-5b": {
+          label: "Waveshare S3 Touch LCD 5B",
+          chip: "ESP32-S3", soc: "ESP32S3",
+          desc: "Dev beta only. Waveshare ESP32-S3-Touch-LCD-5B, 1024x600 RGB, capacitive touch, PCF85063 RTC (coin cell required). 16 MB flash / 8 MB OPI PSRAM. No verified GPS UART. Hardware validation pending.",
+          binDir: "binaries-ws-s3-5b",
+          appBin: "CYM-WS-S3-5B.bin",
+          fullBin: "CYM-WS-S3-5B-full.bin",
+          bootBin: "ws-s3-5b-bootloader.bin",
+          partBin: "ws-s3-5b-partition-table.bin",
+          manifest: "docs/manifest.ws-s3-5b.json",
+          bootOffset: "0x0000", beta: true,
+        },
+        "hosyond-s3-35": {
+          label:   "Hosyond ES3C35P 3.5",
+          chip:    "ESP32-S3",
+          soc:     "ESP32S3",
+          desc:    "Hosyond ES3C35P 3.5-inch (ESP32-S3, 320x480 ST77922 QSPI display, capacitive touch, 8 MB OPI PSRAM).",
+          binDir:  "binaries-hosyond-s3-35",
+          appBin:  "CYM-hosyond-s3-35.bin",
+          fullBin: "CYM-hosyond-s3-35-full.bin",
+          manifest: "docs/manifest.hosyond-s3-35.json",
+          bootOffset: "0x0000",
+          beta:    false,
+        },
+      };
+
+      // Boards shown by default (any channel, no URL flag needed). A future board
+      // added to BOARDS above stays hidden from the selector until either it's
+      // added here or a visitor passes ?beta=1 (see betaUnlock below), which shows
+      // every board BOARDS defines regardless of this list.
+      const DEFAULT_BOARD_IDS = ["nm-cyd-c5", "ws-c5-28", "cyd-2432s028", "hosyond-s3-35", "ws-c5-35", "hackerbox-cyd", "cyd-2432s028-l"];
+
+      // Hidden opt-in: ?beta=1 in the URL starts the flasher on the Dev channel
+      // (instead of Stable) and unlocks every board BOARDS defines, not just
+      // DEFAULT_BOARD_IDS — for testing boards/builds before they're promoted to
+      // the default list. Not linked from the UI; share the URL directly.
+      const urlParams  = new URLSearchParams(window.location.search);
+      const betaUnlock = urlParams.get("beta") === "1";
+
+      // Accept only registered, visible board IDs; never URL-derived paths.
+      const requestedBoard = urlParams.get("board");
+      const initialBoard = Object.prototype.hasOwnProperty.call(BOARDS, requestedBoard)
+        && (betaUnlock || DEFAULT_BOARD_IDS.includes(requestedBoard))
+        ? requestedBoard : "nm-cyd-c5";
+
+      const state = {
+        manifest:          null,
+        channel:           betaUnlock || BOARDS[initialBoard].stableAvailable === false ? "dev" : "stable",
+        board:             initialBoard,
+        port:             null,
+        onDisconnect:     null,
+        esploader:        null,
+        chip:             null,
+        connected:        false,
+        flashing:         false,
+        monitorPort:      null,
+        monitorReader:    null,
+        monitorWriter:    null,
+        monitorPipe:      null,
+        monitorDisconnect: null,
+        monitorConnected: false,
+        lastPort:         null,
+      };
+
+      const PAGE_VERSION    = "3.0.7"; // board-class groups and HackerBox default visibility
+      const CONNECT_TIMEOUT_MS   = 20000;
+      const monitorEncoder  = new TextEncoder();
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      // ── Repo detection (GitHub Pages or direct) ───────────────────────────────
+      const repoInfo = () => {
+        const host  = window.location.hostname || "";
+        const parts = window.location.pathname.split("/").filter(Boolean);
+        if (host.endsWith(".github.io") && parts.length) return { owner: host.replace(/\.github\.io$/, ""), repo: parts[0] };
+        return { owner: "walthercurodelacruz", repo: "CYM_Coffee_Red" };
+      };
+
+      const setRepoLink = () => {
+        const repo = repoInfo();
+        ui.repoLink.href        = `https://github.com/${repo.owner}/${repo.repo}`;
+        ui.repoLink.textContent = `${repo.owner}/${repo.repo}`;
+      };
+
+      // ── Logging ───────────────────────────────────────────────────────────────
+      const log = (msg) => {
+        const time = new Date().toLocaleTimeString();
+        for (const line of (Array.isArray(msg) ? msg : [msg])) ui.log.textContent += `[${time}] ${line}\n`;
+        ui.log.scrollTop = ui.log.scrollHeight;
+      };
+
+      const setStatus = (text, level = "info") => {
+        ui.status.textContent = text;
+        ui.status.classList.toggle("error", level === "error");
+      };
+
+      const setMonitorStatus = (text, level = "info") => {
+        ui.monitorStatus.textContent = text;
+        ui.monitorStatus.classList.toggle("error", level === "error");
+      };
+
+      const monitorLine = (msg) => {
+        const time = new Date().toLocaleTimeString();
+        ui.monitorLog.textContent += `[${time}] ${msg}\n`;
+        ui.monitorLog.scrollTop = ui.monitorLog.scrollHeight;
+      };
+
+      // ── Board UI sync ─────────────────────────────────────────────────────────
+      const updateBoardUI = () => {
+        const bd     = BOARDS[state.board];
+        const branch = BRANCH[state.channel];
+        const binUrl = raw(branch, bd.soc, bd.binDir);
+        ui.boardPill.innerHTML   = `<strong>Board</strong> ${bd.label}`;
+        ui.chipPill.innerHTML    = `<strong>Chip</strong> ${bd.chip}`;
+        ui.offsetsPill.innerHTML = `<strong>Offsets</strong> ${bd.bootOffset} / 0x8000 / 0x10000`;
+        ui.headerDesc.innerHTML  = bd.desc;
+        ui.dlFull.href           = `${binUrl}/${bd.fullBin}`;
+        ui.dlFullName.textContent = bd.fullBin;
+        ui.dlApp.href            = `${binUrl}/${bd.appBin}`;
+        ui.dlAppName.textContent  = bd.appBin;
+        ui.dlBoot.href           = `${binUrl}/${bd.bootBin || "bootloader.bin"}`;
+        ui.dlBoot.querySelector("code").textContent = bd.bootBin || "bootloader.bin";
+        ui.dlBoot.querySelector("span").textContent = `Bootloader (${bd.bootOffset})`;
+        ui.dlPart.href           = `${binUrl}/${bd.partBin || "partition-table.bin"}`;
+        ui.dlPart.querySelector("code").textContent = bd.partBin || "partition-table.bin";
+        ui.dlManifest.href       = raw(branch, bd.soc, bd.manifest);
+        ui.dlManifestName.textContent = bd.manifest.replace("docs/", "");
+        if (state.channel === "stable" && bd.stableAvailable === false) {
+          [ui.dlFull, ui.dlApp, ui.dlBoot, ui.dlPart, ui.dlManifest].forEach(a => a.removeAttribute("href"));
+        }
+      };
+
+      // ── Manifest ──────────────────────────────────────────────────────────────
+      const normalizeManifest = (raw, binDirUrl) => {
+        const parts = Array.isArray(raw?.parts) && raw.parts.length ? raw.parts : (raw?.builds?.[0]?.parts || []);
+        return {
+          name:       raw?.name || "Cheap Yellow Monster",
+          version:    raw?.version || "n/a",
+          build:      raw?.build || raw?.version || "n/a",
+          chipFamily: raw?.chipFamily || raw?.builds?.[0]?.chipFamily || "ESP32-C5",
+          parts: parts.map(p => ({
+            ...p,
+            path: `${binDirUrl}/${p.path.replace(/^.*[\/]/, "")}`,
+          })),
+        };
+      };
+
+      let manifestRequest = 0;
+      const loadManifest = async () => {
+        const request = ++manifestRequest;
+        const bd          = BOARDS[state.board];
+        const branch      = BRANCH[state.channel];
+        const manifestUrl = raw(branch, bd.soc, bd.manifest);
+        const binDirUrl   = raw(branch, bd.soc, bd.binDir);
+
+        if (state.channel === "stable" && bd.stableAvailable === false) {
+          state.manifest = null;
+          updateBoardUI();
+          ui.flashBtn.disabled = true;
+          ui.quickFlashBtn.disabled = true;
+          throw new Error(`${bd.label} has no Stable artifact. Select Development; board selection is preserved.`);
+        }
+        const res = await fetch(manifestUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Manifest fetch failed [${state.channel}/${state.board}]: ${res.status} ${res.statusText}`);
+        const rawData = await res.json();
+        if (request !== manifestRequest) return; // Ignore stale board/channel responses.
+
+        // Normalize flat and Web Tools builds manifests and rewrite each part.
+        state.manifest = normalizeManifest(rawData, binDirUrl);
+
+        if (!state.manifest.parts.length) throw new Error("Manifest has no flash parts.");
+        ui.manifest.style.display = "inline-flex";
+        ui.manifest.textContent   = `${state.manifest.parts.length} image(s)`;
+        const chLabel = state.channel === "dev" ? " <span style=\"color:#ffa040;font-size:11px;\">(dev)</span>" : "";
+        ui.version.innerHTML = `<strong>Version</strong> ${state.manifest.version}${chLabel}`;
+        ui.release.innerHTML = `<span class="badge">Manifest loaded</span> ${state.manifest.name} &mdash; ${state.manifest.version} &mdash; ${state.manifest.parts.length} file(s) &mdash; chip ${state.manifest.chipFamily}`;
+        ui.pageVersion.textContent = `Web flasher v${PAGE_VERSION} - build ${state.manifest.build}${state.channel === "dev" ? " (dev)" : ""}`;
+        document.title = `${state.manifest.name} ${state.manifest.version}`;
+        updateBoardUI();
+        setStatus("Manifest loaded.");
+        log(`Manifest [${state.channel}/${state.board}]: ${manifestUrl}`);
+      };
+
+      // ── Connection ────────────────────────────────────────────────────────────
+      const ensureSupport = () => {
+        if ("serial" in navigator) return;
+        setStatus("Web Serial not available. Use Chrome or Edge over HTTPS.", "error");
+        throw new Error("Web Serial unavailable");
+      };
+
+      // Canonicalizes a chip-name string (from esptool-js detection, e.g. "ESP32-C5",
+      // or from a manifest's chipFamily field) down to a stable family key -
+      // "esp32c5", "esp32s3", "esp32", etc. Also used to pick the correct manual-stub
+      // JSON filename (see runStub() fallback below), since that upstream repo uses
+      // the same naming convention. Order matters: more specific variants (c5/s3/s2/
+      // c3/c6) must be checked before the bare "esp32" fallback, since e.g. "esp32-c5"
+      // contains "esp32" as a substring too - a naive .includes("esp32") match would
+      // wrongly classify an ESP32-C5 string as the generic ESP32 family.
+      const chipFamilyOf = (name) => {
+        const n = (name || "").toLowerCase();
+        if (n.includes("8266")) return "esp8266";
+        if (n.includes("c61")) return "esp32c61";
+        if (n.includes("c6"))  return "esp32c6";
+        if (n.includes("c5"))  return "esp32c5";
+        if (n.includes("c3"))  return "esp32c3";
+        if (n.includes("c2"))  return "esp32c2";
+        if (n.includes("h4"))  return "esp32h4";
+        if (n.includes("h2"))  return "esp32h2";
+        if (n.includes("p4"))  return "esp32p4";
+        if (n.includes("s3"))  return "esp32s3";
+        if (n.includes("s2"))  return "esp32s2";
+        if (n.includes("esp32")) return "esp32";
+        return n.replace(/[^a-z0-9]/g, "");
+      };
+
+      const connect = async () => {
+        ensureSupport();
+        if (state.connected) return disconnect();
+        if (state.monitorConnected) await disconnectMonitor();
+        ui.connectBtn.disabled = true;
+        ui.flashBtn.disabled   = true;
+        setStatus("Requesting serial port");
+        log("Requesting port access");
+        try {
+          state.port = await navigator.serial.requestPort({});
+          state.onDisconnect = () => { disconnect().catch(() => {}); setStatus("Device disconnected. Reconnect to flash.", "error"); };
+          try { state.port.addEventListener("disconnect", state.onDisconnect); } catch {}
+
+          if (!state.port.readable || !state.port.writable) {
+            await state.port.open({ baudRate: 115200 });
+          }
+
+          const terminal = { clean() {}, writeLine: log, write: log, log, error: log, debug: () => {} };
+
+          state.esploader = await connectWithPort(state.port, terminal);
+
+          setStatus("Initializing transport...");
+          log("Initializing transport...");
+          await state.esploader.initialize();
+
+          setStatus(`Entering ROM mode — hold BOOT + tap RESET if needed (${CONNECT_TIMEOUT_MS/1000}s)`);
+          log("Entering ROM bootloader...");
+          const connTimeout = new Promise((_, rej) =>
+            setTimeout(() => rej(new Error("ROM mode timeout — hold BOOT, tap RESET, release BOOT")), CONNECT_TIMEOUT_MS));
+          await Promise.race([state.esploader.connectWithResetStrategies(), connTimeout]);
+
+          setStatus("Detecting chip...");
+          await state.esploader.detectChip();
+          state.chip = state.esploader.chipName || "ESP32-C5";
+          log(`Chip: ${state.chip}`);
+
+          setStatus(`Uploading flash stub for ${state.chip}...`);
+          log("Uploading flash stub...");
+          try {
+            const stub = await state.esploader.runStub(true);
+            state.esploader = stub;
+            log("Stub running (library path)");
+          } catch (e) {
+            if (!e.message?.includes("atob") && !e.message?.includes("correctly encoded")) throw e;
+            log("runStub() hit esm.sh JSON module bug — uploading stub manually...");
+            // Stub binary is architecture-specific (RISC-V for C-series, Xtensa for
+            // classic/S-series) - must match the chip actually detected above, not be
+            // hardcoded to one board. Was hardcoded to esp32c5.json regardless of
+            // state.chip, so this fallback path silently uploaded a RISC-V stub into
+            // a classic ESP32 (Xtensa)'s RAM whenever the esm.sh bug forced this path
+            // on CYD-2432S028 - the mismatched stub can never run, so the "OHAI"
+            // handshake below always timed out ("Timed out waiting for packet header",
+            // field-reported 2026-09-22). Filename convention confirmed against
+            // https://github.com/Jason2866/WebSerial_ESPTool/tree/development/src/stubs
+            // (esp32.json, esp32c2/c3/c5/c6/c61.json, esp32h2/h4.json, esp32s2/s3.json, ...).
+            const stubChip = chipFamilyOf(state.chip);
+            const sResp = await fetch(
+              `https://raw.githubusercontent.com/Jason2866/WebSerial_ESPTool/development/src/stubs/${stubChip}.json`,
+              { cache: "force-cache" }
+            );
+            if (!sResp.ok) throw new Error(`Stub fetch failed for ${state.chip} (${stubChip}.json): ${sResp.status}`);
+            const sData = await sResp.json();
+            const dec = (s) => Array.from(atob(s), c => c.charCodeAt(0));
+            const textBytes = dec(sData.text);
+            const dataBytes = dec(sData.data);
+            const RAM_BLOCK = 0x1800;
+            const upload = async (bytes, addr) => {
+              const blocks = Math.ceil(bytes.length / RAM_BLOCK);
+              await state.esploader.memBegin(bytes.length, blocks, RAM_BLOCK, addr);
+              for (let i = 0; i < blocks; i++)
+                await state.esploader.memBlock(bytes.slice(i * RAM_BLOCK, (i + 1) * RAM_BLOCK), i);
+            };
+            await upload(textBytes, sData.text_start);
+            if (dataBytes.length > 0) await upload(dataBytes, sData.data_start);
+            await state.esploader.memFinish(sData.entry);
+            // 1000ms was an untuned guess and too tight for chips reached through a
+            // slower UART bridge (e.g. CH340 on classic ESP32 boards) - the stub can
+            // genuinely still be starting up and about to respond when the read gives
+            // up, surfacing as "Timed out waiting for packet header" even though the
+            // upload itself succeeded (field-reported 2026-09-22 on CYD-2432S028).
+            // 4000ms only affects how long we're willing to wait; a fast responder
+            // (ESP32-C5 over native USB-Serial/JTAG) still returns immediately and is
+            // unaffected either way.
+            const p = await state.esploader.readPacket(4000);
+            const greeting = String.fromCharCode(...p);
+            if (greeting !== "OHAI") throw new Error(`Stub start failed: "${greeting}"`);
+            state.esploader.IS_STUB = true;
+            log("Stub running (manual upload path)");
+          }
+
+          state.connected = true;
+          ui.chip.style.display   = "inline-flex";
+          ui.chip.textContent     = `Chip ${state.chip}`;
+          ui.connectBtn.textContent = "Disconnect";
+          ui.flashBtn.disabled    = false;
+          ui.flashBtn.classList.add("flash-armed");
+          ui.quickFlashBtn.disabled = false;
+          ui.quickFlashBtn.classList.add("flash-armed");
+          setStatus(`Connected to ${state.chip}. Ready to flash.`);
+          log(`Connected: ${state.chip}`);
+        } catch (err) {
+          setStatus(err.message || "Connection failed", "error");
+          log(`Error: ${err.message || err}`);
+          await disconnect();
+          throw err;
+        } finally {
+          ui.connectBtn.disabled = false;
+        }
+      };
+
+      // ── Fetch + Flash ─────────────────────────────────────────────────────────
+      const fetchFiles = async () => {
+        if (!state.manifest) await loadManifest();
+        const files = [];
+        for (const part of state.manifest.parts) {
+          const url = new URL(part.path, window.location.href).toString();
+          setStatus(`Downloading ${part.path}...`);
+          log(`Fetching ${url} @ 0x${part.offset.toString(16)}`);
+          const res = await fetch(url, { cache: "no-store", redirect: "follow" });
+          if (!res.ok) throw new Error(`Fetch failed for ${part.path}: ${res.status} ${res.statusText}`);
+          files.push({ data: new Uint8Array(await res.arrayBuffer()), address: part.offset });
+        }
+        return files;
+      };
+
+      const flash = async (appOnly = false) => {
+        ensureSupport();
+        if (!state.esploader) await connect();
+        if (!state.manifest) await loadManifest();
+
+        // Chip compatibility gate. Nothing previously checked that the physically
+        // connected chip (state.chip, from detectChip() in connect()) actually
+        // matches the chip family the selected board's manifest was built for
+        // (state.manifest.chipFamily) - e.g. picking "NM-CYD-C5" in the board
+        // dropdown while a classic ESP32 (CYD-2432S028) is plugged in, or switching
+        // the board dropdown after already connecting to a different chip. Flash
+        // offsets, bootloader, and partition table are chip-specific and
+        // incompatible across families, so writing the wrong one is not a
+        // recoverable "it just won't boot" situation on every board - refuse
+        // before touching the flash rather than failing confusingly (or bricking)
+        // partway through. Re-checked on every flash attempt so a board-dropdown
+        // change after connecting is still caught, not just checked once at connect
+        // time.
+        if (state.chip && state.manifest?.chipFamily &&
+            chipFamilyOf(state.chip) !== chipFamilyOf(state.manifest.chipFamily)) {
+          const msg = `Chip mismatch: connected device is ${state.chip}, but the selected `
+                     + `firmware (${state.manifest.name || state.board}) is built for `
+                     + `${state.manifest.chipFamily}. Not flashing - select the matching board `
+                     + `or connect the right device.`;
+          setStatus(msg, "error");
+          log(`Error: ${msg}`);
+          throw new Error(msg);
+        }
+
+        ui.flashBtn.disabled      = true;
+        ui.quickFlashBtn.disabled = true;
+        ui.connectBtn.disabled    = true;
+        state.flashing = true;
+        ui.progress.style.width = "0%";
+        try {
+          let files = await fetchFiles();
+          if (appOnly) {
+            files = files.filter(f => f.address === 0x10000);
+            if (!files.length) throw new Error("No app binary found at 0x10000 in manifest");
+            log("Quick Flash: app binary only @ 0x10000");
+          }
+          log("Preparing flash writes");
+
+          ui.flashBtn.classList.remove("flash-armed");
+          if (ui.eraseAll.checked) {
+            setStatus("Erasing flash (may take 20-30 s)...");
+            log("Erasing flash...");
+            const eraseFn = state.esploader.eraseFlash || state.esploader.erase_flash
+                         || state.esploader.eraseChip  || state.esploader.flashErase;
+            if (typeof eraseFn === "function") {
+              try { await eraseFn.call(state.esploader); log("Flash erased."); }
+              catch (e) { log(`Erase warning: ${e?.message || e}`); }
+            } else { log("Erase skipped (not supported by this library version)."); }
+          }
+
+          const totalBytes = files.reduce((s, f) => s + f.data.length, 0);
+          if (typeof state.esploader.writeFlash === "function") {
+            log("Using writeFlash() API");
+            await state.esploader.writeFlash({
+              fileArray:  files.map(f => ({ data: f.data, address: f.address })),
+              flashSize:  "16MB",
+              flashMode:  "dio",
+              flashFreq:  "80m",
+              eraseAll:   false,
+              compress:   true,
+              reportProgress: (idx, written, total) => {
+                const pct = Math.min(100, Math.round((written / total) * 100));
+                ui.progress.style.width = `${pct}%`;
+                setStatus(`Flashing ${idx + 1}/${files.length} - ${pct}%`);
+              },
+            });
+          } else {
+            log("Using flashData() API");
+            let writtenTotal = 0;
+            for (let i = 0; i < files.length; i++) {
+              const file = files[i];
+              log(`Flashing image ${i + 1}/${files.length} @ 0x${file.address.toString(16)} (${file.data.length} bytes)`);
+              const buf = file.data.buffer.slice(file.data.byteOffset, file.data.byteOffset + file.data.byteLength);
+              await state.esploader.flashData(
+                buf,
+                (written) => {
+                  const pct = Math.min(100, Math.round(((writtenTotal + written) / totalBytes) * 100));
+                  ui.progress.style.width = `${pct}%`;
+                  setStatus(`Flashing ${i + 1}/${files.length} - ${pct}%`);
+                },
+                file.address,
+                false
+              );
+              writtenTotal += file.data.length;
+            }
+          }
+
+          try { await state.esploader.hardResetToFirmware(); }
+          catch { try { await state.esploader.hardReset(); } catch {} }
+          ui.progress.style.width = "100%";
+          setStatus("Flash complete - board rebooting!");
+          log("Flash complete.");
+
+          if (state.onDisconnect) {
+            try { state.port?.removeEventListener("disconnect", state.onDisconnect); } catch {}
+            state.onDisconnect = null;
+          }
+          state.lastPort = state.port;
+          state.chip = null;
+          ui.chip.style.display = "none";
+          log("-> Board running firmware. Click 'Disconnect' to reset and release port, or 'Monitor' for serial output.");
+        } catch (err) {
+          setStatus(err.message || "Flash failed", "error");
+          log(`Error: ${err.message || err}`);
+        } finally {
+          state.flashing = false;
+          ui.flashBtn.disabled      = true;
+          ui.quickFlashBtn.disabled = true;
+          ui.connectBtn.disabled    = false;
+        }
+      };
+
+      // ── Disconnect ────────────────────────────────────────────────────────────
+      const disconnect = async () => {
+        if (state.port && state.onDisconnect) try { state.port.removeEventListener("disconnect", state.onDisconnect); } catch {}
+        if (state.port) {
+          // Direct setSignals() — reliable post-stub, unconditional while port is open.
+          // Do NOT use esploader.hardResetToFirmware() after runStub(); the stub instance
+          // may not implement it and both calls fail silently, leaving the board in ROM mode.
+          try {
+            await state.port.setSignals({ dataTerminalReady: false, requestToSend: true });
+            await sleep(100);
+            await state.port.setSignals({ dataTerminalReady: false, requestToSend: false });
+          } catch {}
+          if (state.esploader) {
+            try { await Promise.race([state.esploader.disconnect(), sleep(800)]); } catch {}
+          }
+          try { await state.port.close(); } catch {}
+          state.lastPort = state.port;
+        }
+        state.port = null; state.onDisconnect = null; state.esploader = null; state.chip = null; state.connected = false;
+        ui.chip.style.display = "none";
+        ui.flashBtn.disabled = true;
+        ui.flashBtn.classList.remove("flash-armed");
+        ui.quickFlashBtn.disabled = true;
+        ui.quickFlashBtn.classList.remove("flash-armed");
+        ui.connectBtn.textContent = "Connect";
+        setStatus("Disconnected.");
+      };
+
+      // ── Monitor ───────────────────────────────────────────────────────────────
+      const disconnectMonitor = async () => {
+        if (state.monitorPort && state.monitorDisconnect) try { state.monitorPort.removeEventListener("disconnect", state.monitorDisconnect); } catch {}
+        try { if (state.monitorReader) await state.monitorReader.cancel(); } catch {}
+        try { if (state.monitorReader) state.monitorReader.releaseLock(); } catch {}
+        try { if (state.monitorWriter) state.monitorWriter.releaseLock(); } catch {}
+        try { if (state.monitorPipe) await state.monitorPipe; } catch {}
+        try { if (state.monitorPort) await state.monitorPort.close(); } catch {}
+        state.monitorPort = null; state.monitorReader = null; state.monitorWriter = null;
+        state.monitorPipe = null; state.monitorDisconnect = null; state.monitorConnected = false;
+        ui.monitorBtn.textContent = "Monitor";
+        ui.monitorSendBtn.disabled = true;
+        setMonitorStatus("Monitor disconnected.");
+      };
+
+      const connectMonitor = async () => {
+        ensureSupport();
+        if (state.monitorConnected) return disconnectMonitor();
+        if (state.flashing) throw new Error("Cannot start monitor while flashing is in progress.");
+        if (state.connected) await disconnect();
+        ui.monitorBtn.disabled = true;
+        try {
+          if (state.lastPort) {
+            setMonitorStatus("Reopening port from flash session...");
+            state.monitorPort = state.lastPort;
+            state.lastPort = null;
+          } else {
+            setMonitorStatus("Requesting serial port...");
+            state.monitorPort = await navigator.serial.requestPort({});
+          }
+          state.monitorDisconnect = () => { disconnectMonitor().catch(() => {}); setMonitorStatus("Monitor disconnected by device.", "error"); };
+          try { state.monitorPort.addEventListener("disconnect", state.monitorDisconnect); } catch {}
+          try {
+            await state.monitorPort.open({ baudRate: parseInt(ui.monitorBaud.value, 10) || 115200 });
+          } catch (openErr) {
+            log(`Port reopen failed (${openErr?.message || openErr}), falling back to port picker.`);
+            state.monitorPort = await navigator.serial.requestPort({});
+            state.monitorPort.addEventListener("disconnect", state.monitorDisconnect);
+            await state.monitorPort.open({ baudRate: parseInt(ui.monitorBaud.value, 10) || 115200 });
+          }
+          // Reset to firmware: RTS=EN low (reset), DTR=IO0 high (firmware not ROM)
+          try {
+            await state.monitorPort.setSignals({ dataTerminalReady: false, requestToSend: true });
+            await sleep(100);
+            await state.monitorPort.setSignals({ dataTerminalReady: false, requestToSend: false });
+            await sleep(400);
+          } catch {}
+          const decoder = new TextDecoderStream();
+          state.monitorPipe   = state.monitorPort.readable.pipeTo(decoder.writable).catch(() => {});
+          state.monitorReader = decoder.readable.getReader();
+          state.monitorWriter = state.monitorPort.writable.getWriter();
+          state.monitorConnected = true;
+          ui.monitorBtn.textContent  = "Stop monitor";
+          ui.monitorSendBtn.disabled = false;
+          setMonitorStatus(`Monitor connected @ ${ui.monitorBaud.value} baud.`);
+          monitorLine(`Monitor connected @ ${ui.monitorBaud.value} baud.`);
+          (async () => {
+            try {
+              while (state.monitorConnected && state.monitorReader) {
+                const { value, done } = await state.monitorReader.read();
+                if (done) break;
+                if (value) { ui.monitorLog.textContent += value; ui.monitorLog.scrollTop = ui.monitorLog.scrollHeight; }
+              }
+            } catch (err) {
+              monitorLine(`Read error: ${err?.message || err}`);
+            }
+          })();
+        } catch (err) {
+          await disconnectMonitor();
+          setMonitorStatus(err.message || "Monitor connection failed.", "error");
+          monitorLine(`Error: ${err?.message || err}`);
+          throw err;
+        } finally {
+          ui.monitorBtn.disabled = false;
+        }
+      };
+
+      const sendMonitor = async () => {
+        if (!state.monitorConnected || !state.monitorWriter) return;
+        const text = ui.monitorInput.value;
+        if (!text) return;
+        await state.monitorWriter.write(monitorEncoder.encode(`${text}\r\n`));
+        monitorLine(`> ${text}`);
+        ui.monitorInput.value = "";
+        ui.monitorInput.focus();
+      };
+
+      // ── Channel / Board switching ─────────────────────────────────────────────
+      const switchChannel = (ch) => {
+        if (BOARDS[state.board]?.beta || BOARDS[state.board]?.stableAvailable === false) ch = "dev";
+        if (ch === state.channel) return;
+        state.channel  = ch;
+        state.manifest = null;
+        document.querySelectorAll("[data-ch]").forEach(b => b.classList.toggle("active", b.dataset.ch === ch));
+        ui.devWarning.style.display = ch === "dev" ? "" : "none";
+        loadManifest().catch(manifestError);
+      };
+
+      const updateBetaBoardWarning = () => {
+        ui.betaBoardWarning.style.display = BOARDS[state.board]?.beta ? "" : "none";
+      };
+
+      const switchBoard = (board) => {
+        if (board === state.board) return;
+        state.board    = board;
+        if (BOARDS[board]?.beta || BOARDS[board]?.stableAvailable === false) {
+          state.channel = "dev";
+          document.querySelectorAll("[data-ch]").forEach(b => b.classList.toggle("active", b.dataset.ch === "dev"));
+          ui.devWarning.style.display = "";
+        }
+        state.manifest = null;
+        document.querySelectorAll("[data-board]").forEach(b => b.classList.toggle("active", b.dataset.board === board));
+        updateBetaBoardWarning();
+        loadManifest().catch(manifestError);
+      };
+
+      // Board buttons are generated (not hardcoded) so a visitor with ?beta=1
+      // sees every board BOARDS defines, not just DEFAULT_BOARD_IDS — see the
+      // constants above. Development-only boards get a "(Dev Only — Not Stable)" suffix regardless of
+      // channel; updateBetaBoardWarning() shows the explanatory note above when
+      // the currently-selected board carries that flag.
+      const renderBoardButtons = () => {
+        const ids = betaUnlock ? Object.keys(BOARDS) : DEFAULT_BOARD_IDS.filter(id => BOARDS[id]);
+        ui.boardSelectorRow.querySelectorAll(".board-class-group").forEach(g => g.remove());
+        const classes = [ ["ESP32", "ESP32 Wroom"], ["ESP32-S3", "ESP32-S3"], ["ESP32-C5", "ESP32-C5"] ];
+        classes.forEach(([chip, label]) => {
+          const members = ids.filter(id => BOARDS[id].chip === chip)
+            .sort((a, b) => BOARDS[a].label.localeCompare(BOARDS[b].label, "en", { sensitivity: "base" }));
+          if (!members.length) return;
+          const group = document.createElement("div");
+          group.className = "board-class-group";
+          group.dataset.boardClass = label;
+          group.style = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;";
+          const heading = document.createElement("span");
+          heading.className = "selector-label";
+          heading.textContent = label;
+          group.appendChild(heading);
+          members.forEach(id => {
+            const board = BOARDS[id];
+            const btn = document.createElement("button");
+            btn.className = "sel-btn" + (id === state.board ? " active" : "");
+            btn.dataset.board = id;
+            btn.textContent = board.label + (board.beta ? " (Dev Only — Not Stable)" : "");
+            btn.addEventListener("click", () => switchBoard(id));
+            group.appendChild(btn);
+          });
+          ui.boardSelectorRow.appendChild(group);
+        });
+      };
+
+      const manifestError = (err) => {
+        ui.release.textContent         = "Manifest not available.";
+        ui.version.innerHTML           = "<strong>Version</strong> unavailable";
+        ui.pageVersion.textContent     = `Web flasher v${PAGE_VERSION} - manifest unavailable`;
+        setStatus(err.message || "Manifest load failed", "error");
+      };
+
+      // ── Event wiring ──────────────────────────────────────────────────────────
+      ui.connectBtn.addEventListener("click",     () => connect().catch(() => {}));
+      ui.flashBtn.addEventListener("click",       () => flash(false).catch(() => {}));
+      ui.quickFlashBtn.addEventListener("click",  () => flash(true).catch(() => {}));
+      ui.monitorBtn.addEventListener("click",     () => connectMonitor().catch(() => {}));
+      ui.clearMonitorBtn.addEventListener("click",() => { ui.monitorLog.textContent = ""; });
+      ui.monitorSendBtn.addEventListener("click", () => sendMonitor().catch((err) => { setMonitorStatus(err.message || "Send failed.", "error"); monitorLine(`Error: ${err?.message || err}`); }));
+      ui.monitorInput.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        sendMonitor().catch((err) => { setMonitorStatus(err.message || "Send failed.", "error"); monitorLine(`Error: ${err?.message || err}`); });
+      });
+
+      document.querySelectorAll("[data-ch]").forEach(b    => b.addEventListener("click", () => switchChannel(b.dataset.ch)));
+      // Board buttons are wired inside renderBoardButtons() — they're generated, not static.
+
+      // ── Boot ──────────────────────────────────────────────────────────────────
+      // Reflect betaUnlock's channel override in the Channel selector's active
+      // state and the dev-build notice — mirrors what switchChannel() does, but
+      // switchChannel() no-ops when called with the value state.channel already
+      // holds, so it can't be reused verbatim here.
+      document.querySelectorAll("[data-ch]").forEach(b => b.classList.toggle("active", b.dataset.ch === state.channel));
+      ui.devWarning.style.display = state.channel === "dev" ? "" : "none";
+      renderBoardButtons();
+      updateBetaBoardWarning();
+      setRepoLink();
+      loadManifest().catch(manifestError);
+    </script>
+  </body>
+</html>
