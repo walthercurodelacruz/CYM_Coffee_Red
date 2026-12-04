@@ -388,7 +388,6 @@ static int bt_device_count = 0;
 #define BLE_SPAM_MODE_SOUR_APPLE  7
 #define BLE_SPAM_ADV_INSTANCE     1
 static volatile bool ble_spam_active = false;
-static TaskHandle_t ble_spam_task_handle = NULL;
 static lv_obj_t *ble_spam_status_label = NULL;
 static lv_obj_t *ble_spam_counter_label = NULL;
 static lv_obj_t *ble_spam_start_btn = NULL;
@@ -444,7 +443,6 @@ static lv_timer_t *bd_ui_timer    = NULL;
 // BLE Device Spoof state
 #define BLE_SPOOF_ADV_INSTANCE    2
 static volatile bool ble_spoof_active = false;
-static TaskHandle_t ble_spoof_task_handle = NULL;
 static lv_obj_t *ble_spoof_status_label = NULL;
 static lv_obj_t *ble_spoof_start_btn = NULL;
 static bool ble_spoof_ui_active = false;
@@ -3717,7 +3715,6 @@ static void snifferdog_stop(void);
 static esp_err_t snifferdog_enable_log_capture(void);
 static void snifferdog_disable_log_capture(void);
 static void sniffer_yes_btn_cb(lv_event_t *e);
-static void sniffer_enough_btn_cb(lv_event_t *e);
 static esp_err_t sniffer_enable_log_capture(void);
 static void sniffer_disable_log_capture(void);
 static void sniffer_task(void *pvParameters);
@@ -3748,7 +3745,6 @@ static void handshake_disable_log_capture(void);
 static void handshake_attack_task(void *pvParameters);
 static void handshake_attack_task_selected(void);
 static void handshake_attack_task_sniffer(void);
-static void attack_network_with_burst(const wifi_ap_record_t *ap);
 static bool check_handshake_file_exists(const char *ssid);
 static bool check_handshake_file_exists_by_bssid(const uint8_t *bssid);
 static void handshake_cleanup(void);
@@ -3801,7 +3797,6 @@ static void portal_ui_event_callback(evil_twin_event_data_t *data);
 static void karma_ui_event_callback(evil_twin_event_data_t *data);
 static void get_timestamp_string(char* buffer, size_t size);
 static const char* get_auth_mode_wiggle(wifi_auth_mode_t mode);
-static bool wait_for_gps_fix(int timeout_seconds);
 void load_whitelist_from_sd(void);
 bool is_bssid_whitelisted(const uint8_t *bssid);
 
@@ -3933,8 +3928,6 @@ static void show_ble_spam_screen(void);
 static void show_ble_blaster_screen(void);
 static void show_ble_spoof_screen(void);
 static void show_ble_disc_screen(void);
-static void ble_spam_task(void *pvParameters);
-static void ble_spoof_task(void *pvParameters);
 static void ble_disc_task(void *pvParameters);
 static void show_attack_warning(void (*proceed_fn)(void));
 static void deauther_proceed(void);
@@ -4021,7 +4014,6 @@ static void show_honeypair_screen(void);
 // BT Blacklist
 static void bt_blacklist_load(void);
 static bool bt_blacklist_check(const uint8_t addr_val[6]);
-static bool bt_blacklist_append(const uint8_t addr_val[6], const char *name, bool oui_only);
 static void bt_blacklist_remove_idx(int idx);
 
 // WhisperPair
@@ -4991,17 +4983,6 @@ static void nvs_settings_save_scan_time(uint16_t min_ms, uint16_t max_ms)
     }
 }
 
-static void nvs_settings_save_dark_mode(bool enabled)
-{
-    nvs_handle_t h;
-    if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h) == ESP_OK) {
-        nvs_set_u8(h, NVS_KEY_DARK_MODE, enabled ? 1 : 0);
-        nvs_commit(h);
-        nvs_close(h);
-        ESP_LOGI(TAG, "NVS: saved dark_mode = %d", enabled);
-    }
-}
-
 static void nvs_settings_save_home_layout(bool four_cat)
 {
     nvs_handle_t h;
@@ -5490,41 +5471,6 @@ static void wd_table_draw_event_cb(lv_event_t *e)
         dsc->label_dsc->color = lv_color_black();       // readable on the chip
         dsc->label_dsc->align = LV_TEXT_ALIGN_CENTER;   // center "5"/"2.4"/"BLE"
     }
-}
-
-static bool wait_for_gps_fix(int timeout_seconds) {
-    int elapsed = 0;
-    current_gps.valid = false;
-    
-    ESP_LOGI(TAG, "Waiting for GPS fix (timeout: %d seconds)...", timeout_seconds);
-    
-    while (elapsed < timeout_seconds) {
-        if (!wardrive_active) {
-            ESP_LOGI(TAG, "GPS wait: Stop requested");
-            return false;
-        }
-        
-        int len = gps_uart_consumer_read( (uint8_t*)wardrive_gps_buffer, GPS_BUF_SIZE - 1, pdMS_TO_TICKS(1000));
-        if (len > 0) {
-            wardrive_gps_buffer[len] = '\0';
-            char* line = strtok(wardrive_gps_buffer, "\r\n");
-            while (line != NULL) {
-                if (parse_gps_nmea(line)) {
-                    if (current_gps.valid) {
-                        return true;
-                    }
-                }
-                line = strtok(NULL, "\r\n");
-            }
-        }
-        
-        elapsed++;
-        if (elapsed % 10 == 0) {
-            ESP_LOGI(TAG, "Still waiting for GPS fix... (%d/%d seconds)", elapsed, timeout_seconds);
-        }
-    }
-    
-    return false;
 }
 
 // Snifferdog channel hopping
@@ -6344,60 +6290,9 @@ static void init_i2c_bus(void)
 }
 #endif
 
-static void log_sd_root_listing(void)
-{
-    DIR *dir = opendir("/sdcard");
-    if (!dir) {
-        ESP_LOGW(TAG, "opendir(/sdcard) failed");
-        return;
-    }
-    ESP_LOGI(TAG, "SD root listing:");
-    struct dirent *entry;
-    while ((entry = readdir(dir)) != NULL) {
-        char path[256];
-        int safe_len = (int)sizeof(path) - 9; // 256 - 1 (NUL) - strlen("/sdcard/") = 247
-        if (safe_len < 0) safe_len = 0;
-        snprintf(path, sizeof(path), "/sdcard/%.*s", safe_len, entry->d_name);
-        struct stat st;
-        if (stat(path, &st) == 0) {
-            if (S_ISDIR(st.st_mode)) {
-                ESP_LOGI(TAG, "  [DIR] %s", entry->d_name);
-            } else {
-                ESP_LOGI(TAG, "  %s (%ld bytes)", entry->d_name, (long)st.st_size);
-            }
-        } else {
-            ESP_LOGI(TAG, "  %s", entry->d_name);
-        }
-    }
-    closedir(dir);
-}
-
 // SD card lazy mount - call once before using /sdcard
 static bool sd_mounted_lazy = false;
-static SemaphoreHandle_t sd_mount_mutex = NULL;
 static TaskHandle_t sd_lazy_mount_task = NULL;
-
-// Background task to mount SD lazily
-static void sd_lazy_mount_task_fn(void *param)
-{
-    vTaskDelay(pdMS_TO_TICKS(2000));  // Wait 2s after startup
-    
-    ESP_LOGI(TAG, "[SD_LAZY] Background SD mount task starting...");
-    
-    // Try to mount SD without blocking
-    esp_err_t ret = wifi_wardrive_init_sd();
-    if (ret == ESP_OK) {
-        sd_mounted_lazy = true;
-        ESP_LOGI(TAG, "[SD_LAZY] SD card mounted successfully in background");
-        
-        // Load whitelist now that SD is mounted
-        load_whitelist_from_sd();
-    } else {
-        ESP_LOGW(TAG, "[SD_LAZY] SD mount failed: %s (system works without SD)", esp_err_to_name(ret));
-    }
-    
-    vTaskDelete(NULL);
-}
 
 static esp_err_t ensure_sd_mounted(void)
 {
@@ -6418,14 +6313,6 @@ static esp_err_t ensure_sd_mounted(void)
         ESP_LOGW(TAG, "[SD_MOUNT] SD mount failed: %s", esp_err_to_name(ret));
         return ret;  // Return error to caller
     }
-}
-
-// SD card init task with larger stack to prevent stack overflow
-static void sd_init_task(void *param)
-{
-    // This task is now disabled - SD is mounted lazily in background
-    ESP_LOGI(TAG, "[SD_TASK] SD init task disabled (lazy mount)");
-    vTaskDelete(NULL);
 }
 
 // Load whitelist from SD card
@@ -11423,43 +11310,6 @@ static void update_sniffer_button_ui(void)
     }
 }
 
-static void sniffer_stop_only_btn_cb(lv_event_t *e)
-{
-    (void)e;
-    sniffer_worker_join(); // results remain viewable; no session release
-    update_sniffer_button_ui();
-}
-
-static void sniffer_nav_clients_cb(lv_event_t *e)
-{
-    (void)e;
-    sniffer_return_pending = true;  // Mark that we should return to sniffer
-    lv_event_t synthetic_event;
-    memset(&synthetic_event, 0, sizeof(synthetic_event));
-    synthetic_event.user_data = (void*)"Browse Clients";
-    attack_event_cb(&synthetic_event);
-}
-
-static void sniffer_nav_probes_cb(lv_event_t *e)
-{
-    (void)e;
-    sniffer_return_pending = true;  // Mark that we should return to sniffer
-    lv_event_t synthetic_event;
-    memset(&synthetic_event, 0, sizeof(synthetic_event));
-    synthetic_event.user_data = (void*)"Show Probes";
-    attack_event_cb(&synthetic_event);
-}
-
-static void sniffer_nav_karma_cb(lv_event_t *e)
-{
-    (void)e;
-    sniffer_return_pending = true;  // Mark that we should return to sniffer
-    lv_event_t synthetic_event;
-    memset(&synthetic_event, 0, sizeof(synthetic_event));
-    synthetic_event.user_data = (void*)"Karma";
-    attack_event_cb(&synthetic_event);
-}
-
 // Screen-exit teardown for Network Observer — runs via g_screen_stop_fn on ANY exit
 // (top ‹ Back / Home / forward nav to Karma). Stops the sniffer task but KEEPS the
 // captured data in PSRAM so downstream Karma/probe views still have it.
@@ -12281,13 +12131,6 @@ static void sniffer_yes_btn_cb(lv_event_t *e)
     // Preserve the established auto stack depth; join any completed failed start.
     if (!sniffer_task_active) sniffer_worker_start(8192);
     update_sniffer_button_ui();
-}
-
-static void sniffer_enough_btn_cb(lv_event_t *e)
-{
-    (void)e;
-    sniffer_screen_stop();
-    nav_to_menu_flag = true;
 }
 
 static void sae_overflow_yes_btn_cb(lv_event_t *e)
@@ -13869,44 +13712,6 @@ static void handshake_cleanup(void) {
     hs_total_handshakes_captured = 0;
     if (hs_ap_targets) memset(hs_ap_targets, 0, HS_MAX_APS * sizeof(hs_ap_target_t));
     if (hs_clients) memset(hs_clients, 0, HS_MAX_CLIENTS * sizeof(hs_client_entry_t));
-}
-
-static void attack_network_with_burst(const wifi_ap_record_t *ap) {
-    ESP_LOGI(TAG, "Burst attacking '%s' (Ch %d, RSSI: %d dBm)", 
-                ap->ssid, ap->primary, ap->rssi);
-    
-    // Start attack on this network
-    attack_handshake_start(ap, ATTACK_HANDSHAKE_METHOD_BROADCAST);
-    
-    // Send bursts with waits - 3 bursts total
-    for (int burst = 0; burst < 3 && handshake_attack_active && !g_operation_stop_requested; burst++) {
-        // Wait 1 second, then send next burst (first burst already sent by start)
-        if (burst > 0) {
-            attack_handshake_send_deauth_burst();
-        }
-        
-        // Wait 3 seconds for clients to reconnect after deauth
-        for (int i = 0; i < 30 && handshake_attack_active && !g_operation_stop_requested; i++) {
-            vTaskDelay(pdMS_TO_TICKS(100));
-            
-            // Check if handshake captured
-            if (attack_handshake_is_complete()) {
-                ESP_LOGI(TAG, " Handshake captured for '%s' after burst #%d!", 
-                           ap->ssid, burst + 1);
-                
-                // Wait 2s to capture any remaining frames
-                vTaskDelay(pdMS_TO_TICKS(2000));
-                attack_handshake_stop();
-                return; // Success!
-            }
-        }
-        
-        ESP_LOGI(TAG, "Burst #%d complete, trying next...", burst + 1);
-    }
-    
-    // No handshake captured after 3 bursts
-    ESP_LOGI(TAG, "✗ No handshake for '%s' after 3 bursts", ap->ssid);
-    attack_handshake_stop();
 }
 
 static void handshake_attack_task_selected(void) {
@@ -22481,14 +22286,6 @@ static void show_sniff_karma_screen(void)
     lv_obj_t *sniffer_tile = create_tile(tiles, MY_SYMBOL_BINOCULARS, "WiFi\nObserver", COLOR_MATERIAL_PURPLE, NULL, NULL);
     lv_obj_add_event_cb(sniffer_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Sniffer");
     
-    // Browse Clients tile - Indigo (REMOVED - integrated into Sniffer)
-    // lv_obj_t *clients_tile = create_tile(tiles, LV_SYMBOL_LIST, "Browse\nClients", COLOR_MATERIAL_INDIGO, NULL, NULL);
-    // lv_obj_add_event_cb(clients_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Browse Clients");
-    
-    // Show Probes tile - Teal (REMOVED - integrated into Sniffer)
-    // lv_obj_t *probes_tile = create_tile(tiles, LV_SYMBOL_CALL, "Show\nProbes", COLOR_MATERIAL_TEAL, NULL, NULL);
-    // lv_obj_add_event_cb(probes_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Show Probes");
-    
     // Karma tile - Pink
     lv_obj_t *karma_tile = create_tile(tiles, MY_SYMBOL_USER_SECRET, "Karma", COLOR_MATERIAL_PINK, NULL, NULL);
     lv_obj_add_event_cb(karma_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Karma");
@@ -22760,10 +22557,9 @@ static void show_download_mode_screen(void)
 }
 
 // ============================================================================
-// GATT Connect Timeout Popup
+// Timing Slider State (shared with Timing Settings Popup)
 // ============================================================================
 
-static lv_obj_t *gatt_tmo_popup  = NULL;
 static lv_obj_t *gatt_tmo_slider    = NULL;
 static lv_obj_t *gatt_tmo_label     = NULL;
 static lv_obj_t *bt_scan_dur_slider = NULL;
@@ -22787,111 +22583,6 @@ static void bt_scan_dur_slider_cb(lv_event_t *e)
     char buf[28];
     snprintf(buf, sizeof(buf), "BT Scan: %lds", (long)val);
     lv_label_set_text(bt_scan_dur_label, buf);
-}
-
-static void gatt_tmo_popup_close_cb(lv_event_t *e)
-{
-    (void)e;
-    if (gatt_tmo_popup) { lv_obj_del(gatt_tmo_popup); gatt_tmo_popup = NULL; }
-    gatt_tmo_slider = NULL;
-    gatt_tmo_label  = NULL;
-}
-
-static void gatt_tmo_popup_save_cb(lv_event_t *e)
-{
-    if (!gatt_tmo_slider) return;
-    uint32_t val = (uint32_t)lv_slider_get_value(gatt_tmo_slider);
-    g_gatt_timeout_ms = val;
-    gw_set_timeout(val);
-    nvs_settings_save_gatt_timeout(val);
-    gatt_tmo_popup_close_cb(e);
-}
-
-static void show_gatt_timeout_popup(void)
-{
-    if (gatt_tmo_popup) return;
-
-    gatt_tmo_popup = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(gatt_tmo_popup, lv_disp_get_hor_res(NULL), lv_disp_get_ver_res(NULL));
-    lv_obj_set_pos(gatt_tmo_popup, 0, 0);
-    lv_obj_set_style_bg_color(gatt_tmo_popup, ui_bg_color(), 0);
-    lv_obj_set_style_bg_opa(gatt_tmo_popup, LV_OPA_70, 0);
-    lv_obj_set_style_border_width(gatt_tmo_popup, 0, 0);
-    lv_obj_set_style_radius(gatt_tmo_popup, 0, 0);
-    lv_obj_clear_flag(gatt_tmo_popup, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(gatt_tmo_popup, LV_OBJ_FLAG_CLICKABLE);
-
-    lv_obj_t *dialog = lv_obj_create(gatt_tmo_popup);
-    lv_obj_set_size(dialog, 220, LV_SIZE_CONTENT);
-    lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_panel_color(), 0);
-    lv_obj_set_style_border_color(dialog, UI_ACCENT_CYAN, 0);
-    lv_obj_set_style_border_width(dialog, 2, 0);
-    lv_obj_set_style_radius(dialog, 12, 0);
-    lv_obj_clear_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(dialog, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(dialog, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_all(dialog, 10, 0);
-    lv_obj_set_style_pad_gap(dialog, 6, 0);
-
-    lv_obj_t *title = lv_label_create(dialog);
-    lv_label_set_text(title, "GATT Connect Timeout");
-    lv_obj_set_style_text_color(title, ui_text_color(), 0);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_14, 0);
-
-    gatt_tmo_label = lv_label_create(dialog);
-    char buf[36];
-    snprintf(buf, sizeof(buf), "Timeout: %ums", (unsigned)g_gatt_timeout_ms);
-    lv_label_set_text(gatt_tmo_label, buf);
-    lv_obj_set_style_text_color(gatt_tmo_label, UI_ACCENT_CYAN, 0);
-    lv_obj_set_style_text_font(gatt_tmo_label, &lv_font_montserrat_12, 0);
-
-    gatt_tmo_slider = lv_slider_create(dialog);
-    lv_obj_set_width(gatt_tmo_slider, 196);
-    lv_slider_set_range(gatt_tmo_slider, 3000, 30000);
-    lv_slider_set_value(gatt_tmo_slider, (int32_t)g_gatt_timeout_ms, LV_ANIM_OFF);
-    lv_obj_set_style_bg_color(gatt_tmo_slider, lv_color_make(80, 80, 80), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(gatt_tmo_slider, UI_ACCENT_CYAN, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(gatt_tmo_slider, UI_ACCENT_CYAN, LV_PART_KNOB);
-    lv_obj_set_style_pad_all(gatt_tmo_slider, 4, LV_PART_KNOB);
-    lv_obj_add_event_cb(gatt_tmo_slider, gatt_tmo_slider_cb, LV_EVENT_VALUE_CHANGED, NULL);
-
-    lv_obj_t *note = lv_label_create(dialog);
-    lv_label_set_text(note, "3s = fast  |  30s = patient");
-    lv_obj_set_style_text_color(note, ui_muted_color(), 0);
-    lv_obj_set_style_text_font(note, &lv_font_montserrat_12, 0);
-
-    lv_obj_t *btn_row = lv_obj_create(dialog);
-    lv_obj_set_size(btn_row, 196, 36);
-    lv_obj_set_style_bg_opa(btn_row, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(btn_row, 0, 0);
-    lv_obj_set_style_pad_all(btn_row, 0, 0);
-    lv_obj_clear_flag(btn_row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(btn_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(btn_row, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-    lv_obj_t *cancel_btn = lv_btn_create(btn_row);
-    lv_obj_set_size(cancel_btn, 90, 30);
-    lv_obj_set_style_bg_color(cancel_btn, lv_color_make(80, 80, 80), 0);
-    lv_obj_set_style_radius(cancel_btn, 8, 0);
-    lv_obj_t *cancel_lbl = lv_label_create(cancel_btn);
-    lv_label_set_text(cancel_lbl, "Cancel");
-    lv_obj_set_style_text_color(cancel_lbl, ui_text_color(), 0);
-    lv_obj_set_style_text_font(cancel_lbl, &lv_font_montserrat_12, 0);
-    lv_obj_center(cancel_lbl);
-    lv_obj_add_event_cb(cancel_btn, gatt_tmo_popup_close_cb, LV_EVENT_CLICKED, NULL);
-
-    lv_obj_t *save_btn = lv_btn_create(btn_row);
-    lv_obj_set_size(save_btn, 90, 30);
-    lv_obj_set_style_bg_color(save_btn, UI_ACCENT_CYAN, 0);
-    lv_obj_set_style_bg_color(save_btn, lv_color_lighten(UI_ACCENT_CYAN, 30), LV_STATE_PRESSED);
-    lv_obj_set_style_radius(save_btn, 8, 0);
-    lv_obj_t *save_lbl = lv_label_create(save_btn);
-    lv_label_set_text(save_lbl, "Save");
-    lv_obj_set_style_text_color(save_lbl, lv_color_black(), 0);
-    lv_obj_set_style_text_font(save_lbl, &lv_font_montserrat_12, 0);
-    lv_obj_center(save_lbl);
-    lv_obj_add_event_cb(save_btn, gatt_tmo_popup_save_cb, LV_EVENT_CLICKED, NULL);
 }
 
 // ============================================================================
@@ -26832,10 +26523,9 @@ static void show_data_transfer_screen(void)
 }
 
 // ============================================================================
-// Scan Time Popup (min/max active scan time per channel)
+// Scan Time State (shared with Timing Settings Popup)
 // ============================================================================
 
-static lv_obj_t *scantime_popup = NULL;
 static lv_obj_t *scantime_min_slider = NULL;
 static lv_obj_t *scantime_max_slider = NULL;
 static lv_obj_t *scantime_min_label = NULL;
@@ -26875,155 +26565,10 @@ static void scantime_max_slider_cb(lv_event_t *e)
     lv_label_set_text(scantime_max_label, buf);
 }
 
-static void scantime_popup_save_cb(lv_event_t *e)
-{
-    (void)e;
-    if (!scantime_min_slider || !scantime_max_slider || !scantime_popup) return;
-
-    uint16_t min_val = (uint16_t)lv_slider_get_value(scantime_min_slider);
-    uint16_t max_val = (uint16_t)lv_slider_get_value(scantime_max_slider);
-    if (min_val >= max_val) { min_val = max_val > 50 ? max_val - 10 : 50; }
-
-    scan_time_min_ms = min_val;
-    scan_time_max_ms = max_val;
-    nvs_settings_save_scan_time(min_val, max_val);
-    wifi_scanner_set_scan_time(min_val, max_val);
-
-    lv_obj_del(scantime_popup);
-    scantime_popup = NULL;
-    scantime_min_slider = NULL;
-    scantime_max_slider = NULL;
-    scantime_min_label = NULL;
-    scantime_max_label = NULL;
-}
-
-static void scantime_popup_close_cb(lv_event_t *e)
-{
-    (void)e;
-    if (scantime_popup) {
-        lv_obj_del(scantime_popup);
-        scantime_popup = NULL;
-        scantime_min_slider = NULL;
-        scantime_max_slider = NULL;
-        scantime_min_label = NULL;
-        scantime_max_label = NULL;
-    }
-}
-
-static void show_scan_time_popup(void)
-{
-    if (scantime_popup) return;
-
-    // Modal overlay
-    scantime_popup = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(scantime_popup, lv_disp_get_hor_res(NULL), lv_disp_get_ver_res(NULL));
-    lv_obj_set_pos(scantime_popup, 0, 0);
-    lv_obj_set_style_bg_color(scantime_popup, ui_bg_color(), 0);
-    lv_obj_set_style_bg_opa(scantime_popup, LV_OPA_70, 0);
-    lv_obj_set_style_border_width(scantime_popup, 0, 0);
-    lv_obj_set_style_radius(scantime_popup, 0, 0);
-    lv_obj_clear_flag(scantime_popup, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(scantime_popup, LV_OBJ_FLAG_CLICKABLE);
-
-    // Dialog box — 220px wide to fit 240px portrait display
-    lv_obj_t *dialog = lv_obj_create(scantime_popup);
-    lv_obj_set_size(dialog, 220, LV_SIZE_CONTENT);
-    lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_panel_color(), 0);
-    lv_obj_set_style_border_color(dialog, COLOR_MATERIAL_PURPLE, 0);
-    lv_obj_set_style_border_width(dialog, 2, 0);
-    lv_obj_set_style_radius(dialog, 12, 0);
-    lv_obj_clear_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(dialog, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(dialog, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_all(dialog, 10, 0);
-    lv_obj_set_style_pad_gap(dialog, 6, 0);
-
-    // Title
-    lv_obj_t *title = lv_label_create(dialog);
-    lv_label_set_text(title, "Scan Time / Channel");
-    lv_obj_set_style_text_color(title, ui_text_color(), 0);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_14, 0);
-
-    // Min label
-    scantime_min_label = lv_label_create(dialog);
-    char buf_min[16];
-    snprintf(buf_min, sizeof(buf_min), "Min: %ums", scan_time_min_ms);
-    lv_label_set_text(scantime_min_label, buf_min);
-    lv_obj_set_style_text_color(scantime_min_label, COLOR_MATERIAL_PURPLE, 0);
-    lv_obj_set_style_text_font(scantime_min_label, &lv_font_montserrat_12, 0);
-
-    // Min slider — 196px: dialog content width (220 - 2×10 padding - 4px slider knob margin)
-    scantime_min_slider = lv_slider_create(dialog);
-    lv_obj_set_width(scantime_min_slider, 196);
-    lv_slider_set_range(scantime_min_slider, 50, 1000);
-    lv_slider_set_value(scantime_min_slider, scan_time_min_ms, LV_ANIM_OFF);
-    lv_obj_set_style_bg_color(scantime_min_slider, lv_color_make(80, 80, 80), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(scantime_min_slider, COLOR_MATERIAL_PURPLE, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(scantime_min_slider, COLOR_MATERIAL_PURPLE, LV_PART_KNOB);
-    lv_obj_set_style_pad_all(scantime_min_slider, 4, LV_PART_KNOB);
-    lv_obj_add_event_cb(scantime_min_slider, scantime_min_slider_cb, LV_EVENT_VALUE_CHANGED, NULL);
-
-    // Max label
-    scantime_max_label = lv_label_create(dialog);
-    char buf_max[16];
-    snprintf(buf_max, sizeof(buf_max), "Max: %ums", scan_time_max_ms);
-    lv_label_set_text(scantime_max_label, buf_max);
-    lv_obj_set_style_text_color(scantime_max_label, COLOR_MATERIAL_PURPLE, 0);
-    lv_obj_set_style_text_font(scantime_max_label, &lv_font_montserrat_12, 0);
-
-    // Max slider
-    scantime_max_slider = lv_slider_create(dialog);
-    lv_obj_set_width(scantime_max_slider, 196);
-    lv_slider_set_range(scantime_max_slider, 50, 1000);
-    lv_slider_set_value(scantime_max_slider, scan_time_max_ms, LV_ANIM_OFF);
-    lv_obj_set_style_bg_color(scantime_max_slider, lv_color_make(80, 80, 80), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(scantime_max_slider, COLOR_MATERIAL_PURPLE, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(scantime_max_slider, COLOR_MATERIAL_PURPLE, LV_PART_KNOB);
-    lv_obj_set_style_pad_all(scantime_max_slider, 4, LV_PART_KNOB);
-    lv_obj_add_event_cb(scantime_max_slider, scantime_max_slider_cb, LV_EVENT_VALUE_CHANGED, NULL);
-
-    // Button row — 196px, 90px buttons
-    lv_obj_t *btn_row = lv_obj_create(dialog);
-    lv_obj_set_size(btn_row, 196, 36);
-    lv_obj_set_style_bg_opa(btn_row, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(btn_row, 0, 0);
-    lv_obj_set_style_pad_all(btn_row, 0, 0);
-    lv_obj_clear_flag(btn_row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(btn_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(btn_row, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-    // Cancel button
-    lv_obj_t *cancel_btn = lv_btn_create(btn_row);
-    lv_obj_set_size(cancel_btn, 90, 30);
-    lv_obj_set_style_bg_color(cancel_btn, lv_color_make(80, 80, 80), 0);
-    lv_obj_set_style_radius(cancel_btn, 8, 0);
-    lv_obj_t *cancel_lbl = lv_label_create(cancel_btn);
-    lv_label_set_text(cancel_lbl, "Cancel");
-    lv_obj_set_style_text_color(cancel_lbl, ui_text_color(), 0);
-    lv_obj_set_style_text_font(cancel_lbl, &lv_font_montserrat_12, 0);
-    lv_obj_center(cancel_lbl);
-    lv_obj_add_event_cb(cancel_btn, scantime_popup_close_cb, LV_EVENT_CLICKED, NULL);
-
-    // Save button
-    lv_obj_t *save_btn = lv_btn_create(btn_row);
-    lv_obj_set_size(save_btn, 90, 30);
-    lv_obj_set_style_bg_color(save_btn, COLOR_MATERIAL_PURPLE, 0);
-    lv_obj_set_style_bg_color(save_btn, lv_color_lighten(COLOR_MATERIAL_PURPLE, 30), LV_STATE_PRESSED);
-    lv_obj_set_style_radius(save_btn, 8, 0);
-    lv_obj_t *save_lbl = lv_label_create(save_btn);
-    lv_label_set_text(save_lbl, "Save");
-    lv_obj_set_style_text_color(save_lbl, ui_text_color(), 0);
-    lv_obj_set_style_text_font(save_lbl, &lv_font_montserrat_12, 0);
-    lv_obj_center(save_lbl);
-    lv_obj_add_event_cb(save_btn, scantime_popup_save_cb, LV_EVENT_CLICKED, NULL);
-}
-
 // ============================================================================
-// Screen Timeout Popup
+// Screen Timeout Helpers (shared with Screen Settings)
 // ============================================================================
 
-static lv_obj_t *timeout_popup = NULL;
 static lv_obj_t *timeout_dropdown = NULL;
 #if defined(CONFIG_BOARD_NM_CYD_C5) || defined(CONFIG_BOARD_WS_C5_28) || defined(CONFIG_BOARD_WS_C5_35) || defined(CONFIG_BOARD_CYD2USB)
 static lv_obj_t *orient_dropdown  = NULL;   // Orientation-capable board profiles
@@ -27054,136 +26599,10 @@ static uint16_t timeout_ms_to_index(int32_t ms)
     }
 }
 
-static void timeout_popup_save_cb(lv_event_t *e)
-{
-    (void)e;
-    if (!timeout_dropdown || !timeout_popup) return;
-
-    uint16_t sel = lv_dropdown_get_selected(timeout_dropdown);
-    screen_timeout_ms = timeout_index_to_ms(sel);
-    nvs_settings_save_timeout(screen_timeout_ms);
-
-    // Pause or resume idle timer
-    if (screen_idle_timer) {
-        if (screen_timeout_ms == 0) {
-            lv_timer_pause(screen_idle_timer);
-            ESP_LOGI(TAG, "Screen timeout: Stays on (timer paused)");
-        } else {
-            last_input_ms = esp_timer_get_time() / 1000;
-            lv_timer_resume(screen_idle_timer);
-            ESP_LOGI(TAG, "Screen timeout set to %ldms", (long)screen_timeout_ms);
-        }
-    }
-
-    // Close popup
-    lv_obj_del(timeout_popup);
-    timeout_popup = NULL;
-    timeout_dropdown = NULL;
-}
-
-static void timeout_popup_close_cb(lv_event_t *e)
-{
-    (void)e;
-    if (timeout_popup) {
-        lv_obj_del(timeout_popup);
-        timeout_popup = NULL;
-        timeout_dropdown = NULL;
-    }
-}
-
-static void show_screen_timeout_popup(void)
-{
-    if (timeout_popup) return;
-
-    // Modal overlay
-    timeout_popup = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(timeout_popup, lv_disp_get_hor_res(NULL), lv_disp_get_ver_res(NULL));
-    lv_obj_set_pos(timeout_popup, 0, 0);
-    lv_obj_set_style_bg_color(timeout_popup, ui_bg_color(), 0);
-    lv_obj_set_style_bg_opa(timeout_popup, LV_OPA_70, 0);
-    lv_obj_set_style_border_width(timeout_popup, 0, 0);
-    lv_obj_set_style_radius(timeout_popup, 0, 0);
-    lv_obj_clear_flag(timeout_popup, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(timeout_popup, LV_OBJ_FLAG_CLICKABLE);
-
-    // Dialog box
-    lv_obj_t *dialog = lv_obj_create(timeout_popup);
-    lv_obj_set_size(dialog, 300, 200);
-    lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_panel_color(), 0);
-    lv_obj_set_style_border_color(dialog, COLOR_MATERIAL_TEAL, 0);
-    lv_obj_set_style_border_width(dialog, 2, 0);
-    lv_obj_set_style_radius(dialog, 12, 0);
-    lv_obj_clear_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(dialog, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(dialog, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_all(dialog, 15, 0);
-    lv_obj_set_style_pad_gap(dialog, 12, 0);
-
-    // Title
-    lv_obj_t *title = lv_label_create(dialog);
-    lv_label_set_text(title, "Screen Timeout");
-    lv_obj_set_style_text_color(title, ui_text_color(), 0);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
-
-    // Dropdown
-    timeout_dropdown = lv_dropdown_create(dialog);
-    lv_dropdown_set_options(timeout_dropdown,
-        "10 seconds\n30 seconds\n1 minute\n5 minutes\nStays on");
-    lv_obj_set_width(timeout_dropdown, 250);
-    lv_obj_set_style_bg_color(timeout_dropdown, lv_color_make(50, 50, 50), 0);
-    lv_obj_set_style_text_color(timeout_dropdown, ui_text_color(), 0);
-    lv_obj_set_style_border_color(timeout_dropdown, COLOR_MATERIAL_TEAL, 0);
-    lv_obj_set_style_border_width(timeout_dropdown, 1, 0);
-    lv_obj_set_style_radius(timeout_dropdown, 8, 0);
-    // Style the dropdown list (opened part)
-    lv_obj_set_style_bg_color(lv_dropdown_get_list(timeout_dropdown), lv_color_make(40, 40, 40), 0);
-    lv_obj_set_style_text_color(lv_dropdown_get_list(timeout_dropdown), ui_text_color(), 0);
-    lv_obj_set_style_border_color(lv_dropdown_get_list(timeout_dropdown), COLOR_MATERIAL_TEAL, 0);
-    lv_obj_set_style_bg_color(lv_dropdown_get_list(timeout_dropdown), COLOR_MATERIAL_TEAL, LV_PART_SELECTED | LV_STATE_CHECKED);
-
-    // Set current value
-    lv_dropdown_set_selected(timeout_dropdown, timeout_ms_to_index(screen_timeout_ms));
-
-    // Button row
-    lv_obj_t *btn_row = lv_obj_create(dialog);
-    lv_obj_set_size(btn_row, 250, 42);
-    lv_obj_set_style_bg_opa(btn_row, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(btn_row, 0, 0);
-    lv_obj_set_style_pad_all(btn_row, 0, 0);
-    lv_obj_clear_flag(btn_row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(btn_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(btn_row, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-    // Cancel button
-    lv_obj_t *cancel_btn = lv_btn_create(btn_row);
-    lv_obj_set_size(cancel_btn, 110, 36);
-    lv_obj_set_style_bg_color(cancel_btn, lv_color_make(80, 80, 80), 0);
-    lv_obj_set_style_radius(cancel_btn, 8, 0);
-    lv_obj_t *cancel_lbl = lv_label_create(cancel_btn);
-    lv_label_set_text(cancel_lbl, "Cancel");
-    lv_obj_set_style_text_color(cancel_lbl, ui_text_color(), 0);
-    lv_obj_center(cancel_lbl);
-    lv_obj_add_event_cb(cancel_btn, timeout_popup_close_cb, LV_EVENT_CLICKED, NULL);
-
-    // Save button
-    lv_obj_t *save_btn = lv_btn_create(btn_row);
-    lv_obj_set_size(save_btn, 110, 36);
-    lv_obj_set_style_bg_color(save_btn, COLOR_MATERIAL_TEAL, 0);
-    lv_obj_set_style_bg_color(save_btn, lv_color_lighten(COLOR_MATERIAL_TEAL, 30), LV_STATE_PRESSED);
-    lv_obj_set_style_radius(save_btn, 8, 0);
-    lv_obj_t *save_lbl = lv_label_create(save_btn);
-    lv_label_set_text(save_lbl, "Save");
-    lv_obj_set_style_text_color(save_lbl, ui_text_color(), 0);
-    lv_obj_center(save_lbl);
-    lv_obj_add_event_cb(save_btn, timeout_popup_save_cb, LV_EVENT_CLICKED, NULL);
-}
-
 // ============================================================================
-// Screen Brightness Popup
+// Screen Brightness Helpers (shared with Screen Settings)
 // ============================================================================
 
-static lv_obj_t *brightness_popup = NULL;
 static lv_obj_t *brightness_slider = NULL;
 static lv_obj_t *brightness_value_label = NULL;
 static uint8_t brightness_before_popup = 80;  // To restore on cancel
@@ -27199,123 +26618,6 @@ static void brightness_slider_event_cb(lv_event_t *e)
     lv_label_set_text(brightness_value_label, buf);
     // Live preview
     set_backlight_percent((uint8_t)val);
-}
-
-static void brightness_popup_save_cb(lv_event_t *e)
-{
-    (void)e;
-    if (!brightness_slider || !brightness_popup) return;
-    screen_brightness_pct = (uint8_t)lv_slider_get_value(brightness_slider);
-    nvs_settings_save_brightness(screen_brightness_pct);
-    set_backlight_percent(screen_brightness_pct);
-
-    lv_obj_del(brightness_popup);
-    brightness_popup = NULL;
-    brightness_slider = NULL;
-    brightness_value_label = NULL;
-}
-
-static void brightness_popup_close_cb(lv_event_t *e)
-{
-    (void)e;
-    // Restore previous brightness
-    set_backlight_percent(brightness_before_popup);
-    if (brightness_popup) {
-        lv_obj_del(brightness_popup);
-        brightness_popup = NULL;
-        brightness_slider = NULL;
-        brightness_value_label = NULL;
-    }
-}
-
-static void show_screen_brightness_popup(void)
-{
-    if (brightness_popup) return;
-    brightness_before_popup = screen_brightness_pct;
-
-    // Modal overlay
-    brightness_popup = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(brightness_popup, lv_disp_get_hor_res(NULL), lv_disp_get_ver_res(NULL));
-    lv_obj_set_pos(brightness_popup, 0, 0);
-    lv_obj_set_style_bg_color(brightness_popup, ui_bg_color(), 0);
-    lv_obj_set_style_bg_opa(brightness_popup, LV_OPA_70, 0);
-    lv_obj_set_style_border_width(brightness_popup, 0, 0);
-    lv_obj_set_style_radius(brightness_popup, 0, 0);
-    lv_obj_clear_flag(brightness_popup, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(brightness_popup, LV_OBJ_FLAG_CLICKABLE);
-
-    // Dialog box
-    lv_obj_t *dialog = lv_obj_create(brightness_popup);
-    lv_obj_set_size(dialog, 320, 190);
-    lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_panel_color(), 0);
-    lv_obj_set_style_border_color(dialog, COLOR_MATERIAL_ORANGE, 0);
-    lv_obj_set_style_border_width(dialog, 2, 0);
-    lv_obj_set_style_radius(dialog, 12, 0);
-    lv_obj_clear_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(dialog, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(dialog, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_all(dialog, 15, 0);
-    lv_obj_set_style_pad_gap(dialog, 10, 0);
-
-    // Title
-    lv_obj_t *title = lv_label_create(dialog);
-    lv_label_set_text(title, "Screen Level");
-    lv_obj_set_style_text_color(title, ui_text_color(), 0);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
-
-    // Value label
-    brightness_value_label = lv_label_create(dialog);
-    char buf[8];
-    snprintf(buf, sizeof(buf), "%u%%", screen_brightness_pct);
-    lv_label_set_text(brightness_value_label, buf);
-    lv_obj_set_style_text_color(brightness_value_label, COLOR_MATERIAL_ORANGE, 0);
-    lv_obj_set_style_text_font(brightness_value_label, &lv_font_montserrat_20, 0);
-
-    // Slider
-    brightness_slider = lv_slider_create(dialog);
-    lv_obj_set_width(brightness_slider, 200);
-    lv_slider_set_range(brightness_slider, 10, 100);
-    lv_slider_set_value(brightness_slider, screen_brightness_pct, LV_ANIM_OFF);
-    // Slider knob style
-    lv_obj_set_style_bg_color(brightness_slider, lv_color_make(80, 80, 80), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(brightness_slider, COLOR_MATERIAL_ORANGE, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(brightness_slider, COLOR_MATERIAL_ORANGE, LV_PART_KNOB);
-    lv_obj_set_style_pad_all(brightness_slider, 4, LV_PART_KNOB);
-    lv_obj_add_event_cb(brightness_slider, brightness_slider_event_cb, LV_EVENT_VALUE_CHANGED, NULL);
-
-    // Button row
-    lv_obj_t *btn_row = lv_obj_create(dialog);
-    lv_obj_set_size(btn_row, 260, 42);
-    lv_obj_set_style_bg_opa(btn_row, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(btn_row, 0, 0);
-    lv_obj_set_style_pad_all(btn_row, 0, 0);
-    lv_obj_clear_flag(btn_row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(btn_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(btn_row, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-    // Cancel button
-    lv_obj_t *cancel_btn = lv_btn_create(btn_row);
-    lv_obj_set_size(cancel_btn, 110, 36);
-    lv_obj_set_style_bg_color(cancel_btn, lv_color_make(80, 80, 80), 0);
-    lv_obj_set_style_radius(cancel_btn, 8, 0);
-    lv_obj_t *cancel_lbl = lv_label_create(cancel_btn);
-    lv_label_set_text(cancel_lbl, "Cancel");
-    lv_obj_set_style_text_color(cancel_lbl, ui_text_color(), 0);
-    lv_obj_center(cancel_lbl);
-    lv_obj_add_event_cb(cancel_btn, brightness_popup_close_cb, LV_EVENT_CLICKED, NULL);
-
-    // Save button
-    lv_obj_t *save_btn = lv_btn_create(btn_row);
-    lv_obj_set_size(save_btn, 110, 36);
-    lv_obj_set_style_bg_color(save_btn, COLOR_MATERIAL_ORANGE, 0);
-    lv_obj_set_style_bg_color(save_btn, lv_color_lighten(COLOR_MATERIAL_ORANGE, 30), LV_STATE_PRESSED);
-    lv_obj_set_style_radius(save_btn, 8, 0);
-    lv_obj_t *save_lbl = lv_label_create(save_btn);
-    lv_label_set_text(save_lbl, "Save");
-    lv_obj_set_style_text_color(save_lbl, ui_text_color(), 0);
-    lv_obj_center(save_lbl);
-    lv_obj_add_event_cb(save_btn, brightness_popup_save_cb, LV_EVENT_CLICKED, NULL);
 }
 
 // ============================================================================
@@ -37414,16 +36716,6 @@ pr_done:;
 #undef PR_ROW
 }
 
-/* ── GATT Walker result detail screen ───────────────────────────── */
-
-static void gw_result_back_cb(lv_event_t *e)
-{
-    (void)e;
-    /* Disconnect keep-connected session on leaving the result screen */
-    gw_disconnect();
-    show_bt_attack_tiles_screen();
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
  * Interactive GATT — read / write / subscribe  (Phase 2)
  * ══════════════════════════════════════════════════════════════════════════ */
@@ -44567,40 +43859,6 @@ static bool bt_blacklist_check(const uint8_t addr_val[6]) {
         }
     }
     return false;
-}
-
-static bool bt_blacklist_append(const uint8_t addr_val[6], const char *name, bool oui_only) {
-    // addr_val is NimBLE LE order — convert to big-endian for storage
-    uint8_t mac_be[6] = { addr_val[5], addr_val[4], addr_val[3], addr_val[2], addr_val[1], addr_val[0] };
-    // Dedup check
-    for (int i = 0; i < s_blacklist_count; i++) {
-        bt_blacklist_entry_t *e = &s_blacklist[i];
-        if (oui_only && e->oui_only &&
-            e->mac[0]==mac_be[0] && e->mac[1]==mac_be[1] && e->mac[2]==mac_be[2]) return true;
-        if (!oui_only && !e->oui_only && memcmp(e->mac, mac_be, 6)==0) return true;
-    }
-    if (s_blacklist_count < BT_BLACKLIST_MAX) {
-        bt_blacklist_entry_t *e = &s_blacklist[s_blacklist_count++];
-        memcpy(e->mac, mac_be, 6);
-        e->oui_only = oui_only;
-    }
-    // Write to CSV
-    FILE *f = fopen(BT_BLACKLIST_CSV_PATH, "a");
-    if (!f) {
-        f = fopen(BT_BLACKLIST_CSV_PATH, "w");
-        if (!f) return false;
-        fprintf(f, "MAC,Name,RSSI,OUI_Only\n");
-        fclose(f);
-        f = fopen(BT_BLACKLIST_CSV_PATH, "a");
-        if (!f) return false;
-    }
-    char mac_str[18];
-    snprintf(mac_str, sizeof(mac_str), "%02X:%02X:%02X:%02X:%02X:%02X",
-             mac_be[0],mac_be[1],mac_be[2],mac_be[3],mac_be[4],mac_be[5]);
-    fprintf(f, "%s,%s,-99,%d\n", mac_str, name ? name : "", (int)oui_only);
-    fclose(f);
-    ESP_LOGI(TAG, "Blacklist: added %s", mac_str);
-    return true;
 }
 
 static void bt_blacklist_remove_idx(int idx) {
@@ -53351,13 +52609,6 @@ static void bd_persona_dd_cb(lv_event_t *e)
             blueduck_start(idx, blueduck_script_path(sidx));
         }
     }
-}
-
-static void bd_human_sw_cb(lv_event_t *e)
-{
-    (void)e;
-    /* Human mode toggle handled via HUMAN_MODE command in scripts.
-     * This switch sets a session default communicated via a synthetic command. */
 }
 
 // Screen-exit teardown for BlueDuck — runs via g_screen_stop_fn on ANY exit (top ‹ Back,
@@ -63427,23 +62678,6 @@ static void s_clone_on_saved(bool ok, const uint8_t *data, uint16_t dlen)
     } else {
         lv_label_set_text(s_clone_status_lbl, "Save failed - try again");
         lv_obj_set_style_text_color(s_clone_status_lbl, lv_color_hex(0xEF9A9A), 0);
-    }
-}
-
-/* Step 3b — HF write done (MF0_NTAG_WRITE_EMU_PAGE_DATA); frees heap buffer */
-static void s_clone_hf_on_write(bool ok, const uint8_t *data, uint16_t dlen)
-{
-    (void)data; (void)dlen;
-    if (s_clone_hf_buf) { free(s_clone_hf_buf); s_clone_hf_buf = NULL; s_clone_hf_buf_len = 0; }
-    if (!s_clone_status_lbl) return;
-    if (!ok) {
-        lv_label_set_text(s_clone_status_lbl, "Write failed - try again");
-        lv_obj_set_style_text_color(s_clone_status_lbl, lv_color_hex(0xEF9A9A), 0);
-        return;
-    }
-    lv_label_set_text(s_clone_status_lbl, "Saving to flash...");
-    if (!cham_send_cmd(1013, NULL, 0, s_clone_on_saved)) {
-        lv_label_set_text(s_clone_status_lbl, "Busy - retry later");
     }
 }
 
