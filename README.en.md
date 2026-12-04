@@ -1,4 +1,8 @@
-<h1 align="center">CYM_Ares — Cheap Yellow Monster (C5 + RF-HAT Edition)</h1>
+<p align="center">
+  <img src="docs/assets/coffee_red_logo.jpg" alt="CYM_Coffee_Red Logo" width="380"/>
+</p>
+
+<h1 align="center">CYM_Coffee_Red — Cheap Yellow Monster (C5 + RF-HAT Edition)</h1>
 
 <p align="center">
   <b>v3.0.37</b> · Portable Wi-Fi 6, BLE 5, GPS Wardriving, IEEE 802.15.4 &amp; Sub-GHz / NFC / IR security toolkit
@@ -12,10 +16,12 @@
 
 ## Overview
 
-**CYM_Ares** is a customized fork at [`walthercurodelacruz/CYM_Ares`](https://github.com/walthercurodelacruz/CYM_Ares) of **Cheap Yellow Monster (`JimGat/CYM`)**, focused on the **NM-CYD-C5 (*Colorful* + `NM-RF-HAT`)** hardware stack.
+**CYM_Coffee_Red** is a customized fork at [`walthercurodelacruz/CYM_Coffee_Red`](https://github.com/walthercurodelacruz/CYM_Coffee_Red) of **Cheap Yellow Monster (`JimGat/CYM`)**, focused on the **NM-CYD-C5 (*Colorful* + `NM-RF-HAT`)** hardware stack.
 
 * **Project lineage:** CYM started inspired by **Pancake** ([`C5Lab/pancake`](https://github.com/C5Lab/pancake) by **Janek**, **D3h420**, and **OyczE**), then evolved into a standalone **ESP-IDF 6.0 + LVGL 8.4** multi-SoC firmware spanning ESP32-C5, Classic ESP32, and ESP32-S3 from one shared source tree.
-* **Fork focus:** streamline field operation on **NM-CYD-C5 + NM-RF-HAT**, clean up dead/zombie code, provide clear Spanish documentation, and prepare dedicated Web Flasher / CI workflows. Progress is tracked in [`ARES_ROADMAP.md`](ARES_ROADMAP.md).
+* **Fork focus:** streamline field operation on **NM-CYD-C5 + NM-RF-HAT**, clean up dead/zombie code, provide clear Spanish documentation, and run dedicated Web Flasher / CI workflows. Progress is tracked in [`COFFEE_RED_ROADMAP.md`](COFFEE_RED_ROADMAP.md).
+
+* **Web Flasher:** [`walthercurodelacruz.github.io/CYM_Coffee_Red`](https://walthercurodelacruz.github.io/CYM_Coffee_Red/) *(Chrome/Edge over HTTPS)*.
 
 ---
 

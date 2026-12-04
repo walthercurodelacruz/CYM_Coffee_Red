@@ -6,6 +6,8 @@ on:
     branches: [main, master]
     paths:
       - "ESP32C5/docs/index.html"
+      - "ESP32C5/docs/*.jpg"
+      - "ESP32C5/docs/*.png"
       - "ESP32C5/docs/manifest*.json"
       - "ESP32C5/binaries-esp32c5/*.bin"
       - "ESP32C5/binaries-ws-c5-28/*.bin"

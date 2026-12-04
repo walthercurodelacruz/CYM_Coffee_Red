@@ -1,4 +1,8 @@
-<h1 align="center">CYM_Ares — Cheap Yellow Monster (Edición C5 + RF-HAT)</h1>
+<p align="center">
+  <img src="docs/assets/coffee_red_logo.jpg" alt="CYM_Coffee_Red Logo" width="380"/>
+</p>
+
+<h1 align="center">CYM_Coffee_Red — Cheap Yellow Monster (Edición C5 + RF-HAT)</h1>
 
 <p align="center">
   <b>v3.0.37</b> · Toolkit portátil de seguridad Wi-Fi 6, BLE 5, Wardriving GPS, IEEE 802.15.4 y Sub-GHz / NFC / IR
@@ -10,12 +14,12 @@
 
 ---
 
-## ¿Qué es CYM_Ares?
+## ¿Qué es CYM_Coffee_Red?
 
-**CYM_Ares** es el fork personalizado en [`walthercurodelacruz/CYM_Ares`](https://github.com/walthercurodelacruz/CYM_Ares) de **Cheap Yellow Monster (`JimGat/CYM`)**, optimizado para la placa **NM-CYD-C5 (*Colorful* + `NM-RF-HAT`)**.
+**CYM_Coffee_Red** es el fork personalizado en [`walthercurodelacruz/CYM_Coffee_Red`](https://github.com/walthercurodelacruz/CYM_Coffee_Red) de **Cheap Yellow Monster (`JimGat/CYM`)**, optimizado para la placa **NM-CYD-C5 (*Colorful* + `NM-RF-HAT`)**.
 
 * **Linaje del proyecto:** CYM nació originalmente inspirado en **Pancake** ([`C5Lab/pancake`](https://github.com/C5Lab/pancake), creado por **Janek**, **D3h420** y **OyczE**), pero divergió por completo en arquitectura sobre **ESP-IDF 6.0** y **LVGL 8.4**, ampliándose a múltiples placas ESP32-C5, ESP32 clásico y ESP32-S3 desde un único árbol de código fuente.
-* **Enfoque de este fork:** simplificar la experiencia de campo en **NM-CYD-C5 + NM-RF-HAT**, limpiar código muerto, mejorar la documentación en español y preparar herramientas propias (Web Flasher y CI dedicados). Ver progreso en [`ARES_ROADMAP.md`](ARES_ROADMAP.md).
+* **Enfoque de este fork:** simplificar la experiencia de campo en **NM-CYD-C5 + NM-RF-HAT**, limpiar código muerto, mejorar la documentación en español y mantener Web Flasher y CI dedicados. Ver progreso en [`COFFEE_RED_ROADMAP.md`](COFFEE_RED_ROADMAP.md).
 
 ---
 
@@ -54,8 +58,8 @@ El árbol base compila 7 perfiles estables más 2 experimentales en desarrollo (
 ## Instalación y Compilación Rápida
 
 ### 1. Flasheo por navegador (Web Flasher)
-* Upstream original: [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/) (Chrome/Edge sobre HTTPS).
-* En [`ARES_ROADMAP.md`](ARES_ROADMAP.md) está planificada la adaptación de [`ESP32C5/docs/index.html`](ESP32C5/docs/index.html) para servir binarios propios de `CYM_Ares`.
+* **Web Flasher de este fork:** [`walthercurodelacruz.github.io/CYM_Coffee_Red`](https://walthercurodelacruz.github.io/CYM_Coffee_Red/) *(requiere activar GitHub Pages en Settings → Pages → Source: GitHub Actions; compatible con Chrome/Edge sobre HTTPS)*.
+* Upstream original: [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/).
 
 ### 2. Compilar desde código fuente (ESP-IDF 6.0)
 ```bash

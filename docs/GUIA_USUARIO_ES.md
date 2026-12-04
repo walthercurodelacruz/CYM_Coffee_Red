@@ -1,4 +1,4 @@
-# Guía de Campo en Español — CYM_Ares (`NM-CYD-C5 + NM-RF-HAT`)
+# Guía de Campo en Español — CYM_Coffee_Red (`NM-CYD-C5 + NM-RF-HAT`)
 
 Guía práctica orientada a tu dispositivo (**NM-CYD-C5 Colorful + NM-RF-HAT**). Explica **dónde está cada opción en pantalla, para qué sirve, qué DIP/antena necesita y qué guarda en la microSD**.
 
