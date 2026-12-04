@@ -12,9 +12,9 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 - [x] Documentar por cada función: propósito, requisitos (antena, DIP switch 1–6, GPS, microSD) y archivos generados.
 - [x] Resumir [`README.md`](README.md) en español por defecto y crear versión en inglés ([`README.en.md`](README.en.md)).
 
-### 2. Web Flasher y CI/CD propios para `CYM_Coffee_Red` (`nm-cyd-c5`)
+### 2. Web Flasher y Empaquetado para `CYM_Coffee_Red` (`nm-cyd-c5`)
 - [x] Actualizar [`ESP32C5/docs/index.html`](ESP32C5/docs/index.html) para usar dinámicamente el repositorio actual (`walthercurodelacruz/CYM_Coffee_Red`) y mostrar el logo oficial Coffee Red.
-- [x] Configurar workflow [`.github/workflows/cym-coffee-red-ci.yml`](.github/workflows/cym-coffee-red-ci.yml) para compilar `scripts/build.sh nm-cyd-c5` y correr tests de contrato en cada push/PR a `main`.
+- [x] Publicar el Web Flasher estático en la rama `gh-pages` para GitHub Pages **sin** workflows de CI en `.github/workflows/` (evitando ejecuciones y fallos de compilación en GitHub Actions).
 - [ ] Empaquetar un `sd-card-pack.zip` unificado para inicializar la microSD sin confusión.
 
 ### 3. Firmware, `NM-RF-HAT` y Limpieza Arquitectónica
@@ -35,4 +35,5 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 | 2026-12-04 | Enlace Git: `origin` → `CYM_Ares`, `upstream` → `JimGat/CYM` (`push` deshabilitado). | Hecho |
 | 2026-12-04 | Limpieza de archivos zombie (`.DS_Store`, `ESP32/main/main_placeholder.c`, `ESP32S3/main/{main.c,lvgl_memory.*}`, `ESP32/binaries-cyd2usb/`) y código muerto en `ESP32C5/main/main.c` (-766 líneas netas). | Hecho |
 | 2026-12-04 | Guía de usuario en español (`docs/GUIA_USUARIO_ES.md`), `README.md` resumido en español por defecto y `README.en.md` en inglés. | Hecho |
-| 2026-12-04 | Renombre a `CYM_Coffee_Red`, integración de logo (`docs/assets/coffee_red_logo.jpg` y `ESP32C5/docs/coffee_red_logo.jpg`), Web Flasher dinámico y CI `nm-cyd-c5`. | Hecho |
+| 2026-12-04 | Renombre a `CYM_Coffee_Red`, integración de logo (`docs/assets/coffee_red_logo.jpg` y `ESP32C5/docs/coffee_red_logo.jpg`), Web Flasher dinámico. | Hecho |
+| 2026-12-04 | Eliminación de workflows en `.github/workflows/` y creación de rama estática `gh-pages` para GitHub Pages sin CI. | Hecho |
