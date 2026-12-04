@@ -8,8 +8,9 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 ## 3 Mejoras Fundamentales
 
 ### 1. Documentación y Manual de Usuario en Español
-- [ ] Crear guía práctica de campo (`docs/GUIA_USUARIO_ES.md`) organizada por los menús reales de la placa (`WiFi`, `Bluetooth`, `Detect & Defend`, `Wardrive`, `Radio / NM-RF-HAT`, `Infrared`, `NFC/RFID`, `Clock`, `Settings`).
-- [ ] Documentar por cada función: propósito, requisitos (antena, DIP switch 1–6, GPS, microSD) y archivos generados.
+- [x] Crear guía práctica de campo ([`docs/GUIA_USUARIO_ES.md`](docs/GUIA_USUARIO_ES.md)) organizada por los menús reales de la placa (`WiFi`, `Bluetooth`, `Detect & Defend`, `Wardrive`, `Radio / NM-RF-HAT`, `Infrared`, `NFC/RFID`, `Clock`, `Settings`).
+- [x] Documentar por cada función: propósito, requisitos (antena, DIP switch 1–6, GPS, microSD) y archivos generados.
+- [x] Resumir [`README.md`](README.md) en español por defecto y crear versión en inglés ([`README.en.md`](README.en.md)).
 
 ### 2. Web Flasher y CI/CD propios para `CYM_Ares` (`nm-cyd-c5`)
 - [ ] Actualizar [`ESP32C5/docs/index.html`](ESP32C5/docs/index.html) (`REPO = "walthercurodelacruz/CYM_Ares"`) para que el Web Flasher descargue manifiestos y `.bin` desde este fork.
@@ -33,3 +34,4 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 |---|---|---|
 | 2026-12-04 | Enlace Git: `origin` → `CYM_Ares`, `upstream` → `JimGat/CYM` (`push` deshabilitado). | Hecho |
 | 2026-12-04 | Limpieza de archivos zombie (`.DS_Store`, `ESP32/main/main_placeholder.c`, `ESP32S3/main/{main.c,lvgl_memory.*}`, `ESP32/binaries-cyd2usb/`) y código muerto en `ESP32C5/main/main.c` (-766 líneas netas). | Hecho |
+| 2026-12-04 | Guía de usuario en español (`docs/GUIA_USUARIO_ES.md`), `README.md` resumido en español por defecto y `README.en.md` en inglés. | Hecho |
