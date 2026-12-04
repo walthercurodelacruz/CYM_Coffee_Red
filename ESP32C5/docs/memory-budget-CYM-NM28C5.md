@@ -11,12 +11,12 @@
 | Metric | Value |
 |--------|-------|
 | Version | v3.0.33 |
-| Build date | 2026-10-20 |
-| .iram0.text | 139,362 B (136.1 KB) |
-| .dram0.data | 29,457 B (28.8 KB) |
-| .dram0.bss  (internal) | 87,472 B (85.4 KB) |
-| .ext_ram.bss  (PSRAM) | 231,560 B (226.1 KB) |
-| App binary size | 3,384,752 B (3305.4 KB) |
+| Build date | 2026-12-04 |
+| .iram0.text | 145,908 B (142.5 KB) |
+| .dram0.data | 28,933 B (28.3 KB) |
+| .dram0.bss  (internal) | 87,784 B (85.7 KB) |
+| .ext_ram.bss  (PSRAM) | 231,864 B (226.4 KB) |
+| App binary size | 3,484,912 B (3403.2 KB) |
 <!-- MEMORY_METRICS_END -->
 
 ### Top internal BSS consumers  *(auto-updated)*
@@ -25,7 +25,7 @@
 | Library / object | Internal BSS |
 |-----------------|-------------|
 | `libmain.a` | 60,120 B (58.7 KB) |
-| `libnet80211.a` | 13,559 B (13.2 KB) |
+| `libnet80211.a` | 13,800 B (13.5 KB) |
 | `libmesh.a` | 3,955 B (3.9 KB) |
 | `liblwip.a` | 3,940 B (3.8 KB) |
 | `libieee802154.a` | 3,590 B (3.5 KB) |
@@ -35,8 +35,8 @@
 | `libwifi_scanner.a` | 2,400 B (2.3 KB) |
 | `libfreertos.a` | 2,148 B (2.1 KB) |
 | `libwifi_attacks.a` | 1,935 B (1.9 KB) |
-| `libwpa_supplicant.a` | 1,722 B (1.7 KB) |
+| `libwpa_supplicant.a` | 1,730 B (1.7 KB) |
 | `liblvgl__lvgl.a` | 840 B |
+| `libble_app.a` | 672 B |
 | `libesp_libc.a` | 508 B |
-| `libtfpsacrypto.a` | 428 B |
 <!-- BSS_TABLE_END -->

@@ -7197,62 +7197,73 @@ static void show_splash_screen(void)
     splash_screen = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(splash_screen);
     lv_obj_set_size(splash_screen, lv_pct(100), lv_pct(100));
-    lv_obj_set_style_bg_color(splash_screen, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_bg_color(splash_screen, lv_color_hex(0x0C1215), 0);
     lv_obj_set_style_bg_opa(splash_screen, LV_OPA_COVER, 0);
     lv_obj_clear_flag(splash_screen, LV_OBJ_FLAG_SCROLLABLE);
 
-    // Center the logo + titles in a flex column so they stack cleanly at any screen
-    // height (portrait 320 / landscape 240) instead of fixed Y offsets that overlapped
-    // once the screen got shorter in landscape.
+    // Centered Walther Curo terminal card so splash stacks cleanly in both
+    // portrait (240x320) and landscape (320x240) orientations.
     lv_obj_t *col = lv_obj_create(splash_screen);
     lv_obj_remove_style_all(col);
-    lv_obj_set_size(col, lv_pct(100), LV_SIZE_CONTENT);
-    lv_obj_align(col, LV_ALIGN_CENTER, 0, -10);
+    lv_obj_set_size(col, lv_pct(90), LV_SIZE_CONTENT);
+    lv_obj_align(col, LV_ALIGN_CENTER, 0, -12);
+    lv_obj_set_style_bg_color(col, lv_color_hex(0x131D21), 0);
+    lv_obj_set_style_bg_opa(col, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(col, lv_color_hex(0x293A40), 0);
+    lv_obj_set_style_border_width(col, 1, 0);
+    lv_obj_set_style_radius(col, 8, 0);
+    lv_obj_set_style_pad_ver(col, 7, 0);
+    lv_obj_set_style_pad_hor(col, 10, 0);
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_gap(col, 4, 0);
+    lv_obj_set_style_pad_gap(col, 2, 0);
     lv_obj_clear_flag(col, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *dexter = lv_img_create(col);
-    lv_img_set_src(dexter, &dexter_img);
+    lv_obj_t *prompt = lv_label_create(col);
+    lv_label_set_text(prompt, "curo@coffee-red:~$");
+    lv_obj_set_style_text_font(prompt, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(prompt, lv_color_hex(0x93BAAA), 0);
+
+    lv_obj_t *logo = lv_img_create(col);
+    lv_img_set_src(logo, &dexter_img);
 
     lv_obj_t *title = lv_label_create(col);
-    lv_label_set_text(title, "LAB5");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, 0);
-    lv_obj_set_style_text_color(title, COLOR_MAGENTA, 0);
-    lv_obj_set_style_text_letter_space(title, 4, 0);
+    lv_label_set_text(title, "CYM COFFEE RED");
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0xA0D6BA), 0);
+    lv_obj_set_style_text_letter_space(title, 2, 0);
 
     lv_obj_t *subtitle = lv_label_create(col);
     lv_label_set_recolor(subtitle, true);
-    lv_label_set_text(subtitle, "#FFEB3B CYM# LABORATORIUM");
+    lv_label_set_text(subtitle, "#F1BA79 C5-RF-HAT#  |  #ACBCBE RF TOOLKIT#");
     lv_obj_set_style_text_font(subtitle, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(subtitle, lv_color_hex(0x93A6BC), 0);
-    lv_obj_set_style_text_letter_space(subtitle, 2, 0);
+    lv_obj_set_style_text_color(subtitle, lv_color_hex(0xACBCBE), 0);
+    lv_obj_set_style_text_letter_space(subtitle, 1, 0);
 
     lv_obj_t *version_label = lv_label_create(col);
-    lv_label_set_text(version_label, FW_VERSION);
-    lv_obj_set_style_text_font(version_label, &lv_font_montserrat_16, 0);
-    lv_obj_set_style_text_color(version_label, lv_color_hex(0xD8D8D8), 0);
+    lv_label_set_text(version_label, "V1.0 - " FW_VERSION);
+    lv_obj_set_style_text_font(version_label, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(version_label, lv_color_hex(0xEEF4F3), 0);
 
 #if defined(CONFIG_BOARD_CYD2USB)
     /* Permanent reduced-functionality notice on Classic CYD (no PSRAM, 2.4 GHz only, no vibrator) */
     lv_obj_t *board_notice = lv_label_create(col);
     lv_label_set_text(board_notice, "Classic CYD - reduced functionality");
     lv_obj_set_style_text_font(board_notice, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(board_notice, lv_color_hex(0xFFA500), 0);
+    lv_obj_set_style_text_color(board_notice, lv_color_hex(0xFED392), 0);
 #endif
 
     splash_loading_label = lv_label_create(splash_screen);
     lv_label_set_text(splash_loading_label, "LOADING...");
     lv_obj_set_style_text_font(splash_loading_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_color(splash_loading_label, lv_color_hex(0xD8D8D8), 0);
-    lv_obj_align(splash_loading_label, LV_ALIGN_BOTTOM_MID, 0, -30);
+    lv_obj_set_style_text_color(splash_loading_label, lv_color_hex(0xA0D6BA), 0);
+    lv_obj_align(splash_loading_label, LV_ALIGN_BOTTOM_MID, 0, -24);
 
     splash_detecting_label = lv_label_create(splash_screen);
     lv_label_set_text(splash_detecting_label, "Detecting devices...");
     lv_obj_set_style_text_font(splash_detecting_label, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(splash_detecting_label, lv_color_hex(0x9FE7D8), 0);
-    lv_obj_align(splash_detecting_label, LV_ALIGN_BOTTOM_MID, 0, -12);
+    lv_obj_set_style_text_color(splash_detecting_label, lv_color_hex(0xF1BA79), 0);
+    lv_obj_align(splash_detecting_label, LV_ALIGN_BOTTOM_MID, 0, -8);
     lv_obj_add_flag(splash_detecting_label, LV_OBJ_FLAG_HIDDEN);
 
     splash_timer = lv_timer_create(splash_timer_cb, 100, NULL);
