@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/coffee_red_logo.jpg" alt="CYM_Coffee_Red Logo" width="380"/>
+  <img src="docs/assets/coffee_red_logo.png" alt="CYM_Coffee_Red Logo" width="380"/>
 </p>
 
 <h1 align="center">CYM_Coffee_Red — Cheap Yellow Monster (C5 + RF-HAT Edition)</h1>

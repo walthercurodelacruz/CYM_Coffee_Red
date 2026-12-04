@@ -35,5 +35,6 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 | 2026-12-04 | Enlace Git: `origin` → `CYM_Ares`, `upstream` → `JimGat/CYM` (`push` deshabilitado). | Hecho |
 | 2026-12-04 | Limpieza de archivos zombie (`.DS_Store`, `ESP32/main/main_placeholder.c`, `ESP32S3/main/{main.c,lvgl_memory.*}`, `ESP32/binaries-cyd2usb/`) y código muerto en `ESP32C5/main/main.c` (-766 líneas netas). | Hecho |
 | 2026-12-04 | Guía de usuario en español (`docs/GUIA_USUARIO_ES.md`), `README.md` resumido en español por defecto y `README.en.md` en inglés. | Hecho |
-| 2026-12-04 | Renombre a `CYM_Coffee_Red`, integración de logo (`docs/assets/coffee_red_logo.jpg` y `ESP32C5/docs/coffee_red_logo.jpg`), Web Flasher dinámico. | Hecho |
+| 2026-12-04 | Renombre a `CYM_Coffee_Red`, integración de logo (`docs/assets/coffee_red_logo.png` y `ESP32C5/docs/coffee_red_logo.png`), Web Flasher dinámico. | Hecho |
 | 2026-12-04 | Eliminación de workflows en `.github/workflows/` y creación de rama estática `gh-pages` para GitHub Pages sin CI. | Hecho |
+| 2026-12-04 | Rediseño del Web Flasher con la estética de `walthercuro.com`, eliminación de canal `Dev`/elementos ajenos y logos PNG sin fondo. | Hecho |
