@@ -10,13 +10,13 @@
 <!-- MEMORY_METRICS_START -->
 | Metric | Value |
 |--------|-------|
-| Version | v3.0.33 |
+| Version | v3.0.38 |
 | Build date | 2026-12-05 |
 | .iram0.text | 150,222 B (146.7 KB) |
 | .dram0.data | 50,181 B (49.0 KB) |
 | .dram0.bss  (internal) | 88,552 B (86.5 KB) |
 | .ext_ram.bss  (PSRAM) | 348,472 B (340.3 KB) |
-| App binary size | 4,314,768 B (4213.6 KB) |
+| App binary size | 4,314,784 B (4213.7 KB) |
 <!-- MEMORY_METRICS_END -->
 
 ### Top internal BSS consumers  *(auto-updated)*

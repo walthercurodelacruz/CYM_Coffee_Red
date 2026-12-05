@@ -38661,7 +38661,7 @@ static void ble_spam_timer_cb(lv_timer_t *timer)
     case BLE_SPAM_MODE_AIRTAG: {
         const uint8_t *k = s_airtag_keys[st->airtag_idx];
         st->airtag_idx = (st->airtag_idx + 1) % AIRTAG_KEY_COUNT;
-        ble_addr_t at_addr;
+        ble_addr_t at_addr = { .type = BLE_ADDR_RANDOM };
         at_addr.val[0] = k[5]; at_addr.val[1] = k[4];
         at_addr.val[2] = k[3]; at_addr.val[3] = k[2];
         at_addr.val[4] = k[1]; at_addr.val[5] = k[0] | 0xC0;
@@ -38707,8 +38707,8 @@ static void ble_spam_timer_cb(lv_timer_t *timer)
         win_mfg[3] = 0x00;                      // Reserved
         win_mfg[4] = 0x80;                      // Confidence/Flags
 
-        // Generate random UTF-8 device name (5–10 bytes)
-        int name_len = 5 + (esp_random() % 6);
+        // Generate random UTF-8 device name (5–9 bytes; 10 bytes pushes total ADV to 32B > 31B legacy limit)
+        int name_len = 5 + (esp_random() % 5);
         for (int i = 0; i < name_len; i++) {
             win_name[i] = 'A' + (esp_random() % 26);
         }
