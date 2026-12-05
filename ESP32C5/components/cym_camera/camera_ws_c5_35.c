@@ -25,7 +25,7 @@
 #define RGB 0x04
 #define G3LB5 0x05
 #include "bf3901_rgb565_regs.h"
-#if ESP_IDF_VERSION != ESP_IDF_VERSION_VAL(6,0,2)
+#if ESP_IDF_VERSION != ESP_IDF_VERSION_VAL(6,0,2) && ESP_IDF_VERSION != ESP_IDF_VERSION_VAL(6,0,3)
 #error "Re-audit PARLIO fake EOF and disable semantics before changing IDF"
 #endif
 #define PACKET_BYTES (4+486*320)
@@ -114,7 +114,7 @@ static esp_err_t halt(ws_camera_t *c)
     if(c->isr_added){esp_err_t e=gpio_intr_disable(CAMERA_CS);if(e)return e;}
     atomic_store(&c->armed,false);
     if(c->enabled){esp_err_t e=parlio_rx_unit_disable(c->rx);if(e)return e;c->enabled=false;}
-    /* IDF 6.0.2 disable stops GDMA, invalidates delimiter, clears current trans,
+    /* IDF 6.0.2/6.0.3 disable stops GDMA, invalidates delimiter, clears current trans,
      * and returns the transaction semaphore. No user callback can rearm. */
     return ESP_OK;
 }

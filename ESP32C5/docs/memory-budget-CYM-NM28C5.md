@@ -11,7 +11,7 @@
 | Metric | Value |
 |--------|-------|
 | Version | v3.0.33 |
-| Build date | 2026-12-04 |
+| Build date | 2026-12-05 |
 | .iram0.text | 145,908 B (142.5 KB) |
 | .dram0.data | 28,933 B (28.3 KB) |
 | .dram0.bss  (internal) | 87,784 B (85.7 KB) |

@@ -7235,7 +7235,13 @@ static void show_splash_screen(void)
 
     lv_obj_t *subtitle = lv_label_create(col);
     lv_label_set_recolor(subtitle, true);
+#if defined(CONFIG_BOARD_NM_CYD_C5)
     lv_label_set_text(subtitle, "#F1BA79 C5-RF-HAT#  |  #ACBCBE RF TOOLKIT#");
+#elif defined(CONFIG_BOARD_CYD2USB)
+    lv_label_set_text(subtitle, "#F1BA79 CYD-2432S028#  |  #ACBCBE RF TOOLKIT#");
+#else
+    lv_label_set_text(subtitle, "#F1BA79 " BOARD_NAME "#  |  #ACBCBE RF TOOLKIT#");
+#endif
     lv_obj_set_style_text_font(subtitle, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(subtitle, lv_color_hex(0xACBCBE), 0);
     lv_obj_set_style_text_letter_space(subtitle, 1, 0);

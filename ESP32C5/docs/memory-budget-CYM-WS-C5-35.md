@@ -11,12 +11,12 @@
 | Metric | Value |
 |--------|-------|
 | Version | v3.0.33 |
-| Build date | 2026-10-20 |
-| .iram0.text | 142,828 B (139.5 KB) |
-| .dram0.data | 50,481 B (49.3 KB) |
-| .dram0.bss  (internal) | 88,256 B (86.2 KB) |
-| .ext_ram.bss  (PSRAM) | 348,168 B (340.0 KB) |
-| App binary size | 4,217,680 B (4118.8 KB) |
+| Build date | 2026-12-05 |
+| .iram0.text | 150,222 B (146.7 KB) |
+| .dram0.data | 50,181 B (49.0 KB) |
+| .dram0.bss  (internal) | 88,552 B (86.5 KB) |
+| .ext_ram.bss  (PSRAM) | 348,472 B (340.3 KB) |
+| App binary size | 4,314,768 B (4213.6 KB) |
 <!-- MEMORY_METRICS_END -->
 
 ### Top internal BSS consumers  *(auto-updated)*
@@ -26,10 +26,10 @@
 |-----------------|-------------|
 | `libcym_doom_engine.a` | 98,086 B (95.8 KB) |
 | `libmain.a` | 52,020 B (50.8 KB) |
-| `libnet80211.a` | 13,559 B (13.2 KB) |
+| `libnet80211.a` | 13,800 B (13.5 KB) |
 | `libZXing_bound.a` | 10,112 B (9.9 KB) |
 | `libcym_doom.a` | 7,376 B (7.2 KB) |
-| `libstdc++.a` | 4,256 B (4.2 KB) |
+| `libstdc++.a` | 4,224 B (4.1 KB) |
 | `libmesh.a` | 3,955 B (3.9 KB) |
 | `liblwip.a` | 3,940 B (3.8 KB) |
 | `libieee802154.a` | 3,590 B (3.5 KB) |
