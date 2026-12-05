@@ -2,6 +2,11 @@ CLAUDE.md
 HERMES.md
 .DS_Store
 
+# Local IDE and Python caches
+.vscode/
+__pycache__/
+*.py[cod]
+
 # ClassicCYDgpsTest diagnostic tool build artifacts
 /tools/ClassicCYDgpsTest/build/
 /tools/ClassicCYDgpsTest/sdkconfig

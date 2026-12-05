@@ -39,37 +39,38 @@
 
 ---
 
-## Hardware Soportado y Límites por Placa
+## Hardware Soportado
 
-El árbol base compila 7 perfiles estables más 2 experimentales en desarrollo (`?beta=1`):
+**`CYM_Coffee_Red`** mantiene soporte únicamente para las siguientes **4 placas**:
 
 | Placa | Target | Notas y estado |
 |---|---|---|
 | **NM-CYD-C5 (+ NM-RF-HAT)** | `nm-cyd-c5` | **Plataforma principal recomendada.** Wi-Fi 6 dual-band, BLE 5, 802.15.4, ST7789 + XPT2046, SD, GPS (`P5`), soporte completo de NM-RF-HAT. |
-| **Classic CYD** (`ESP32-2432S028R`) | `cyd-2432s028` | Wi-Fi 2.4 GHz + BLE 4.2 (sin 5 GHz ni 802.15.4). Soporta **external GPS** en el **P1 UART expansion JST** (`GPIO1` RX) y **Classic USB Debug** desconectando físicamente el GPS. |
-| **CYD-2432S028-L / HackerBox CYD** | `cyd-2432s028-l`, `hackerbox-cyd` | Perfiles Classic dedicados para paneles/calibraciones alternativas. |
-| **Waveshare ESP32-C5-Touch-LCD-2.8** | `ws-c5-28` | Wi-Fi 6, BLE 5, 802.15.4, RTC PCF85063A, IMU, audio y batería vía CH32V003. |
-| **Waveshare ESP32-C5-Touch-LCD-3.5** | `ws-c5-35` | **Owner-tested display/touch**, **CH32V006**, **ST7796**, **FT6336**, RTC holdover y **GPS LOCK** en **GPIO28** (**9600** baud, RX only). Audio RTA y QR Decoder exclusivos; *additional peripherals remain unqualified*. |
-| **Hosyond ES3C35P 3.5" S3** | `hosyond-s3-35` | ESP32-S3 2.4 GHz + BLE 5, pantalla QSPI ST77922. |
-| **Pancake-C5 DIY** / **WS-S3-5B** | `pancake-c5`, `ws-s3-5b` | **Development channel only; not stable** (`?beta=1`). `Pancake-C5` está dedicado a **D3h420**, **Janek** y **OyczE**. |
+| **Waveshare ESP32-C5-Touch-LCD-2.8** | `ws-c5-28` | Wi-Fi 6, BLE 5, 802.15.4, táctil capacitivo CST3530, RTC PCF85063A, IMU, audio y batería vía CH32V003. |
+| **Waveshare ESP32-C5-Touch-LCD-3.5** | `ws-c5-35` | Pantalla ST7796 3.5", táctil FT6336, CH32V006, AXP2101, RTC, **GPS RX** en `GPIO28`, Audio RTA y QR Decoder. |
+| **Classic CYD** (`ESP32-2432S028R`) | `cyd-2432s028` | Dual-core ESP32 (2.4 GHz + BLE 4.2, sin 5 GHz ni 802.15.4). Soporta **external GPS** en JST P3 (`GPIO1` RX) y **Classic USB Debug**. |
+
+> **¿Usas otra placa (`CYD-2432S028-L`, `HackerBox CYD`, `Hosyond ES3C35P`, `Pancake-C5`, `WS-S3-5B`, etc.)?**  
+> Para todas las demás placas soportadas originalmente, dirígete al **proyecto base (`JimGat/CYM`)** del cual deriva este fork:  
+> 🔗 **Repositorio base:** [`github.com/JimGat/CYM`](https://github.com/JimGat/CYM) · **Web Flasher upstream:** [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/)
 
 ---
 
 ## Instalación y Compilación Rápida
 
 ### 1. Flasheo por navegador (Web Flasher)
-* **Web Flasher de este fork:** [`walthercurodelacruz.github.io/CYM_Coffee_Red`](https://walthercurodelacruz.github.io/CYM_Coffee_Red/) *(requiere activar GitHub Pages en Settings → Pages → Source: GitHub Actions; compatible con Chrome/Edge sobre HTTPS)*.
-* Upstream original: [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/).
+* **Web Flasher de este fork:** [`walthercurodelacruz.github.io/CYM_Coffee_Red`](https://walthercurodelacruz.github.io/CYM_Coffee_Red/) *(publicado desde la rama `gh-pages`; compatible con Chrome/Edge sobre HTTPS)*.
+* **Otras placas (proyecto base):** [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/).
 
 ### 2. Compilar desde código fuente (ESP-IDF 6.0)
 ```bash
-# Cargar entorno ESP-IDF 6.0
+# Cargar entorno ESP-IDF 6.0 (o usar contenedor docker.io/espressif/idf:release-v6.0)
 . /ruta/a/esp-idf/export.sh
 
 # Compilar solo para NM-CYD-C5 (tu placa)
 make nm-cyd-c5
 
-# Verificar compilación de todas las placas soportadas
+# Verificar compilación de las 4 placas soportadas
 make all-boards
 ```
 Los binarios generados (`CYM-NM28C5.bin` y `CYM-NM28C5-full.bin` para flashear en `0x0000`) se exportan en `ESP32C5/binaries-esp32c5/`.

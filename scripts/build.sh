@@ -46,36 +46,14 @@ case "$BOARD" in
         ;;
 
     ws-c5-35)
-        # Waveshare ESP32-C5-Touch-LCD-3.5 (experimental)
+        # Waveshare ESP32-C5-Touch-LCD-3.5
         SOC_DIR="$REPO_ROOT/ESP32C5"
         TARGET="esp32c5"
         BUILD_DIR="build_ws-c5-35"
         SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.ws-c5-35"
         ;;
 
-    pancake-c5)
-        # C5Lab Pancake DIY beta (ESP32-C5, 3.5-inch capacitive touch)
-        SOC_DIR="$REPO_ROOT/ESP32C5"
-        TARGET="esp32c5"
-        BUILD_DIR="build_pancake-c5"
-        SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.pancake-c5"
-        ;;
-
     # ── ESP32 boards ─────────────────────────────────────────────────────────
-
-    cyd-2432s028-l)
-        SOC_DIR="$REPO_ROOT/ESP32"
-        TARGET="esp32"
-        BUILD_DIR="build_cyd-2432s028-l"
-        SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.cyd2usb;sdkconfig.defaults.cyd-2432s028-l"
-        ;;
-
-    hackerbox-cyd)
-        SOC_DIR="$REPO_ROOT/ESP32"
-        TARGET="esp32"
-        BUILD_DIR="build_hackerbox-cyd"
-        SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.cyd2usb;sdkconfig.defaults.hackerbox-cyd"
-        ;;
 
     cyd-2432s028|cyd2usb)
         # ESP32-2432S028 classic CYD — output: CYM-CYD-2432S028.bin
@@ -86,47 +64,26 @@ case "$BOARD" in
         SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.cyd2usb"
         ;;
 
-    # ── ESP32-S3 boards ──────────────────────────────────────────────────────
-
-    hosyond-s3-28)
-        # Hosyond ESP32-S3 2.8" 240x320 ILI9341 + FT6336 (Phase 4)
-        SOC_DIR="$REPO_ROOT/ESP32S3"
-        TARGET="esp32s3"
-        BUILD_DIR="build_hosyond-s3-28"
-        SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.hosyond-s3-28"
-        ;;
-
-    ws-s3-5b)
-        SOC_DIR="$REPO_ROOT/ESP32S3"
-        TARGET="esp32s3"
-        BUILD_DIR="build_ws-s3-5b"
-        SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.ws-s3-5b"
-        ;;
-
-    hosyond-s3-35)
-        # Hosyond ESP32-S3 3.5" 320x480 ST77922 QSPI/TDDI (experimental)
-        SOC_DIR="$REPO_ROOT/ESP32S3"
-        TARGET="esp32s3"
-        BUILD_DIR="build_hosyond-s3-35"
-        SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.hosyond-s3-35"
-        ;;
-
-    hosyond-s3-40)
-        # Hosyond ESP32-S3 4.0" (future — not yet owned)
-        SOC_DIR="$REPO_ROOT/ESP32S3"
-        TARGET="esp32s3"
-        BUILD_DIR="build_hosyond-s3-40"
-        SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.hosyond-s3-40"
+    pancake-c5|cyd-2432s028-l|hackerbox-cyd|hosyond-s3-28|hosyond-s3-35|hosyond-s3-40|ws-s3-5b)
+        echo ""
+        echo "ERROR: Board '$BOARD' is not maintained in CYM_Coffee_Red."
+        echo "CYM_Coffee_Red only supports: nm-cyd-c5, ws-c5-28, ws-c5-35, cyd-2432s028."
+        echo "For all other boards, please use the upstream base project:"
+        echo "  Repo:        https://github.com/JimGat/CYM"
+        echo "  Web Flasher: https://jimgat.github.io/CYM/"
+        echo ""
+        exit 1
         ;;
 
     *)
         echo ""
         echo "ERROR: Unknown board: $BOARD"
         echo ""
-        echo "Known boards:"
-        echo "  ESP32-C5: nm-cyd-c5  ws-c5-28  ws-c5-35  pancake-c5"
-        echo "  ESP32:    cyd-2432s028  (alias: cyd2usb)  hackerbox-cyd  cyd-2432s028-l"
-        echo "  ESP32-S3: hosyond-s3-28  hosyond-s3-35  hosyond-s3-40"
+        echo "Supported boards in CYM_Coffee_Red:"
+        echo "  ESP32-C5: nm-cyd-c5  ws-c5-28  ws-c5-35"
+        echo "  ESP32:    cyd-2432s028  (alias: cyd2usb)"
+        echo ""
+        echo "For other boards, visit the upstream base project: https://github.com/JimGat/CYM"
         echo ""
         exit 1
         ;;

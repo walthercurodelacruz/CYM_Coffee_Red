@@ -41,28 +41,31 @@
 
 ## Supported Hardware
 
+**`CYM_Coffee_Red`** maintains support exclusively for the following **4 boards**:
+
 | Board | Target ID | Status |
 |---|---|---|
 | **NM-CYD-C5 (+ NM-RF-HAT)** | `nm-cyd-c5` | **Primary / preferred hardware** (full RF-HAT, Wi-Fi 6, BLE 5, 802.15.4, GPS). |
-| **Classic CYD** (`ESP32-2432S028R`) | `cyd-2432s028` | Supported (2.4 GHz + BLE 4.2; external GPS on P1 UART expansion JST `GPIO1`; Classic USB Debug). |
-| **CYD-2432S028-L / HackerBox CYD** | `cyd-2432s028-l`, `hackerbox-cyd` | Dedicated Classic panel/calibration builds. |
-| **Waveshare ESP32-C5-Touch-LCD-2.8** | `ws-c5-28` | Supported (PCF85063A RTC, IMU, CH32V003 battery telemetry). |
-| **Waveshare ESP32-C5-Touch-LCD-3.5** | `ws-c5-35` | Supported (ST7796, FT6336, CH32V006, GPIO28 GPS 9600 baud, Audio RTA, QR Decoder). |
-| **Hosyond ES3C35P 3.5" S3** | `hosyond-s3-35` | Supported (ESP32-S3, ST77922 QSPI). |
-| **Pancake-C5 DIY** / **WS-S3-5B** | `pancake-c5`, `ws-s3-5b` | Development channel only; not stable (`?beta=1`). |
+| **Waveshare ESP32-C5-Touch-LCD-2.8** | `ws-c5-28` | Supported (CST3530 capacitive touch, PCF85063A RTC, IMU, CH32V003 battery telemetry). |
+| **Waveshare ESP32-C5-Touch-LCD-3.5** | `ws-c5-35` | Supported (ST7796, FT6336, CH32V006, AXP2101, GPIO28 GPS 9600 baud RX, Audio RTA, QR Decoder). |
+| **Classic CYD** (`ESP32-2432S028R`) | `cyd-2432s028` | Supported (dual-core 2.4 GHz + BLE 4.2; external GPS on P3 UART expansion JST `GPIO1`; Classic USB Debug). |
+
+> **Using another board (`CYD-2432S028-L`, `HackerBox CYD`, `Hosyond ES3C35P`, `Pancake-C5 DIY`, `WS-S3-5B`, etc.)?**  
+> For all other boards, please use the **upstream base project (`JimGat/CYM`)** from which this fork derives:  
+> 🔗 **Upstream Repository:** [`github.com/JimGat/CYM`](https://github.com/JimGat/CYM) · **Upstream Web Flasher:** [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/)
 
 ---
 
 ## Quick Build & Setup
 
 ```bash
-# 1. Source ESP-IDF 6.0
+# 1. Source ESP-IDF 6.0 (or use container docker.io/espressif/idf:release-v6.0)
 . /path/to/esp-idf/export.sh
 
 # 2. Build for NM-CYD-C5 (primary board)
 make nm-cyd-c5
 
-# 3. Verify all supported boards
+# 3. Verify all 4 supported boards
 make all-boards
 ```
 

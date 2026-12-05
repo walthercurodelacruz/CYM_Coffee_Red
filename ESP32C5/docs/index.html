@@ -504,6 +504,7 @@
             </div>
 
             <div class="board-groups" id="boardSelectorRow" aria-label="Selector de placa"></div>
+            <div class="hint"><strong>¿Usas otra placa?</strong> Este fork solo mantiene soporte para <code>NM-CYD-C5</code>, <code>WS-C5-28</code>, <code>WS-C5-35</code> y <code>CYD-2432S028</code>. Para el resto de placas (<code>CYD-2432S028-L</code>, <code>HackerBox CYD</code>, <code>Hosyond ES3C35P</code>, <code>Pancake-C5</code>, <code>WS-S3-5B</code>, etc.) ve al proyecto base: <a href="https://jimgat.github.io/CYM/" target="_blank" rel="noopener">Web Flasher de JimGat/CYM</a> &middot; <a href="https://github.com/JimGat/CYM" target="_blank" rel="noopener">Repositorio upstream</a>.</div>
 
             <div class="actions">
               <button id="connectBtn" class="primary">Conectar</button>
@@ -597,8 +598,9 @@
       <span>curo@coffee-red:~$ &nbsp; <a id="repoLink" href="https://github.com/walthercurodelacruz/CYM_Coffee_Red" target="_blank" rel="noopener">walthercurodelacruz/CYM_Coffee_Red</a></span>
       <div class="footer-links">
         <a href="https://walthercuro.com/" target="_blank" rel="noopener">walthercuro.com</a>
+        <a href="https://github.com/JimGat/CYM" target="_blank" rel="noopener">Proyecto base (JimGat/CYM)</a>
         <a href="https://github.com/JimGat/CYM-SD-Assets" target="_blank" rel="noopener">CYM-SD-Assets</a>
-        <span id="pageVersion">Web flasher v3.1.0-cr</span>
+        <span id="pageVersion">Web flasher v3.2.0-cr</span>
       </div>
     </footer>
 
@@ -642,7 +644,7 @@
       };
 
       const STABLE_BRANCH = "main";
-      const PAGE_VERSION  = "3.1.0-cr";
+      const PAGE_VERSION  = "3.2.0-cr";
       const CONNECT_TIMEOUT_MS = 20000;
       const monitorEncoder = new TextEncoder();
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -661,7 +663,7 @@
         return `https://raw.githubusercontent.com/${owner}/${repo}/${STABLE_BRANCH}/${soc}/${path}`;
       };
 
-      // Placas verificadas presentes en la rama main
+      // Placas soportadas en CYM_Coffee_Red (el resto redirige al proyecto base JimGat/CYM)
       const BOARDS = {
         "nm-cyd-c5": {
           label: "NM-CYD-C5 (C5-RF-HAT)",
@@ -673,6 +675,8 @@
           fullBin: "CYM-NM28C5-full.bin",
           manifest: "docs/manifest.json",
           bootOffset: "0x2000",
+          flashSize: "16MB",
+          flashFreq: "80m",
         },
         "ws-c5-28": {
           label: "WS-C5-28",
@@ -684,6 +688,8 @@
           fullBin: "CYM-WS-C5-28-full.bin",
           manifest: "docs/manifest.ws-c5-28.json",
           bootOffset: "0x2000",
+          flashSize: "32MB",
+          flashFreq: "80m",
         },
         "ws-c5-35": {
           label: "WS-C5-35",
@@ -695,58 +701,28 @@
           fullBin: "CYM-WS-C5-35-full.bin",
           manifest: "docs/manifest.ws-c5-35.json",
           bootOffset: "0x2000",
+          flashSize: "32MB",
+          flashFreq: "80m",
         },
         "cyd-2432s028": {
           label: "CYD-2432S028",
           chip: "ESP32",
           soc: "ESP32",
-          desc: "CYD clásico ESP32-2432S028 (4 MB flash, ILI9341 320x240, XPT2046, soporte NM-RF-HAT).",
+          desc: "CYD clásico ESP32-2432S028 (4 MB flash, ILI9341 320x240, XPT2046, soporte NM-RF-HAT vía shim).",
           binDir: "binaries-cyd-2432s028",
           appBin: "CYM-CYD-2432S028.bin",
           fullBin: "CYM-CYD-2432S028-full.bin",
           manifest: "docs/manifest.cyd-2432s028.json",
           bootOffset: "0x1000",
-        },
-        "cyd-2432s028-l": {
-          label: "CYD-2432S028-L",
-          chip: "ESP32",
-          soc: "ESP32",
-          desc: "Variante CYD-2432S028-L (240x320 nativo, mapeo alternativo).",
-          binDir: "binaries-cyd-2432s028-l",
-          appBin: "CYM-CYD-2432S028-L.bin",
-          fullBin: "CYM-CYD-2432S028-L-full.bin",
-          manifest: "docs/manifest.cyd-2432s028-l.json",
-          bootOffset: "0x1000",
-        },
-        "hackerbox-cyd": {
-          label: "HackerBox CYD",
-          chip: "ESP32",
-          soc: "ESP32",
-          desc: "HackerBox Amberjack 0131 Classic CYD.",
-          binDir: "binaries-hackerbox-cyd",
-          appBin: "CYM-HackerBox-CYD.bin",
-          fullBin: "CYM-HackerBox-CYD-full.bin",
-          manifest: "docs/manifest.hackerbox-cyd.json",
-          bootOffset: "0x1000",
-        },
-        "hosyond-s3-35": {
-          label: "Hosyond ES3C35P 3.5",
-          chip: "ESP32-S3",
-          soc: "ESP32S3",
-          desc: "Hosyond ES3C35P 3.5\" (ESP32-S3, pantalla ST77922 QSPI 320x480, 8 MB OPI PSRAM).",
-          binDir: "binaries-hosyond-s3-35",
-          appBin: "CYM-hosyond-s3-35.bin",
-          fullBin: "CYM-hosyond-s3-35-full.bin",
-          manifest: "docs/manifest.hosyond-s3-35.json",
-          bootOffset: "0x0000",
+          flashSize: "4MB",
+          flashFreq: "40m",
         },
       };
 
       const urlParams = new URLSearchParams(window.location.search);
       const requestedBoard = urlParams.get("board");
-      const initialBoard = Object.prototype.hasOwnProperty.call(BOARDS, requestedBoard)
-        ? requestedBoard
-        : "nm-cyd-c5";
+      const hasRequestedBoard = requestedBoard && Object.prototype.hasOwnProperty.call(BOARDS, requestedBoard);
+      const initialBoard = hasRequestedBoard ? requestedBoard : "nm-cyd-c5";
 
       const state = {
         manifest: null,
@@ -1031,13 +1007,14 @@
             }
           }
 
+          const bd = BOARDS[state.board];
           const totalBytes = files.reduce((s, f) => s + f.data.length, 0);
           if (typeof state.esploader.writeFlash === "function") {
             await state.esploader.writeFlash({
               fileArray: files.map((f) => ({ data: f.data, address: f.address })),
-              flashSize: "16MB",
+              flashSize: bd.flashSize || "16MB",
               flashMode: "dio",
-              flashFreq: "80m",
+              flashFreq: bd.flashFreq || "80m",
               eraseAll: false,
               compress: true,
               reportProgress: (idx, written, total) => {
@@ -1232,7 +1209,7 @@
 
       const renderBoardButtons = () => {
         ui.boardSelectorRow.innerHTML = "";
-        const classes = [["ESP32-C5", "ESP32-C5"], ["ESP32", "ESP32 Classic"], ["ESP32-S3", "ESP32-S3"]];
+        const classes = [["ESP32-C5", "ESP32-C5"], ["ESP32", "ESP32 Classic"]];
         classes.forEach(([chip, label]) => {
           const members = Object.keys(BOARDS).filter((id) => BOARDS[id].chip === chip);
           if (!members.length) return;
@@ -1276,6 +1253,9 @@
 
       renderBoardButtons();
       setRepoLink();
+      if (requestedBoard && !hasRequestedBoard) {
+        log(`Aviso: la placa "${requestedBoard}" no se mantiene en CYM_Coffee_Red. Usa el proyecto base: https://jimgat.github.io/CYM/`);
+      }
       loadManifest().catch(manifestError);
     </script>
   </body>

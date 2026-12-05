@@ -12,9 +12,10 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 - [x] Documentar por cada función: propósito, requisitos (antena, DIP switch 1–6, GPS, microSD) y archivos generados.
 - [x] Resumir [`README.md`](README.md) en español por defecto y crear versión en inglés ([`README.en.md`](README.en.md)).
 
-### 2. Web Flasher y Empaquetado para `CYM_Coffee_Red` (`nm-cyd-c5`)
+### 2. Web Flasher y Empaquetado para `CYM_Coffee_Red`
 - [x] Actualizar [`ESP32C5/docs/index.html`](ESP32C5/docs/index.html) para usar dinámicamente el repositorio actual (`walthercurodelacruz/CYM_Coffee_Red`) y mostrar el logo oficial Coffee Red.
 - [x] Publicar el Web Flasher estático en la rama `gh-pages` para GitHub Pages **sin** workflows de CI en `.github/workflows/` (evitando ejecuciones y fallos de compilación en GitHub Actions).
+- [x] Limitar soporte oficial del fork a **4 placas** (`nm-cyd-c5`, `ws-c5-28`, `ws-c5-35`, `cyd-2432s028`) en Web Flasher, `Makefile`, `scripts/build.sh` y READMEs, redirigiendo el resto de placas al proyecto base (`JimGat/CYM`).
 - [ ] Empaquetar un `sd-card-pack.zip` unificado para inicializar la microSD sin confusión.
 
 ### 3. Firmware, `NM-RF-HAT` y Limpieza Arquitectónica
@@ -38,3 +39,5 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 | 2026-12-04 | Renombre a `CYM_Coffee_Red`, integración de logo (`docs/assets/coffee_red_logo.png` y `ESP32C5/docs/coffee_red_logo.png`), Web Flasher dinámico. | Hecho |
 | 2026-12-04 | Eliminación de workflows en `.github/workflows/` y creación de rama estática `gh-pages` para GitHub Pages sin CI. | Hecho |
 | 2026-12-04 | Rediseño del Web Flasher con la estética de `walthercuro.com`, eliminación de canal `Dev`/elementos ajenos y logos PNG sin fondo. | Hecho |
+| 2026-12-04 | Nuevo splash de arranque `CYM COFFEE RED` (`walthercuro` terminal card) y compilación de `nm-cyd-c5` (`V1.0`). | Hecho |
+| 2026-12-04 | Acotado de soporte exclusivo a `nm-cyd-c5`, `ws-c5-28`, `ws-c5-35` y `cyd-2432s028`; redirección del resto de placas a `JimGat/CYM` y limpieza de binarios excluidos. | Hecho |
