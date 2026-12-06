@@ -24,8 +24,35 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 - [ ] **RF-HAT Live Probe:** auto-detección en vivo de qué DIP switch (1–5) está activo (`CC1101`, `nRF24`, `PN532`) y aviso de colisiones en `GPIO8/GPIO9`.
 - [ ] **CC1101 High-Band:** cablear `g_cc1101_highband` a NVS (`cc1101_hb`) y Settings UI.
 - [ ] **Optimización hardware NM-CYD-C5:** PWM hardware en backlight (`GPIO25`), desacople PSRAM→SD / `spi_device_acquire_bus()` en `SPI2_HOST`, y migración de `RF433` TX/RX a RMT (48 símbolos).
-- [ ] **Limpieza de UX/Menús:** unificar rutas repetidas (`Passive Log`, `Deauth Mon.`, `WiFi Observer`), fusionar `BLE PCAP`/`BLE Targeted` y ocultar tiles *Coming Soon* sin implementar.
+- [x] **Limpieza de UX/Menús (`v3.0.40`):** menú de inicio único por dominios/radios, eliminación de rutas duplicadas (`Observer`, `Passive Log`, `Deauth Mon.`, `Clock`, `Handshake`, `WPA-SEC`, `Wardrive Upload`, `BT Locator`, `Drone Stuff`), nombres claros (`Auto Deauth`, `Custom Spoof` vs `Clone Target`, `All BLE PCAP` vs `Target PCAP`) y retiro de los 13 botones *Coming Soon* vacíos.
 - [ ] **Temas / Splash desde SD:** cargar gráficos de arranque desde `/sdcard/lab/theme/` sin recompilar el binario.
+
+---
+
+## 4. Funciones Futuras Retiradas del Menú (Backlog de Implementación)
+
+Las siguientes **13 funciones** estaban visibles como *stubs* (*"Coming Soon / Coming in next version"*) y fueron retiradas de la interfaz en `v3.0.40` para no confundir al usuario; quedan registradas aquí como mejoras futuras para `NM-CYD-C5 + NM-RF-HAT`:
+
+### Wi-Fi Defense (`Detect & Defend → Wi-Fi Defense`)
+- [ ] **Evil Twin Detect:** detección pasiva de puntos de acceso gemelos (mismo SSID con distinto BSSID/canal/seguridad o caída súbita de cifrado).
+- [ ] **Beacon Flood Detect:** detección de ráfagas anómalas de tramas *Beacon* sintéticas (SSID spam).
+- [ ] **Pineapple Detect:** heurística pasiva de patrones de respuesta *Karma/PineAP* ante *Probe Requests*.
+- [ ] **Rogue ESP Detect:** identificación pasiva de dispositivos Espressif actuando como AP/inyector anómalo por OUI y patrones de tramas.
+- [ ] **RF Jamming Detect (2.4 / 5 GHz):** detección de caída abrupta de piso de ruido / pérdida simultánea de balizas en banda Wi-Fi.
+
+### Bluetooth Defense (`Detect & Defend → BT Defense`)
+- [ ] **Smart Glasses Detect:** detección pasiva de anuncios/OUI BLE de gafas inteligentes con cámara (ej. Meta Ray-Ban / Luxottica).
+- [ ] **Camera BLE Detect:** detección pasiva de cámaras de acción/ocultas por UUIDs y anuncios BLE de emparejamiento/control.
+
+### RF-HAT Defense (`Detect & Defend → RF-HAT Defense`)
+- [ ] **RF-Bug Sweep:** barrido combinado de potencia recibida (RSSI/RPD) en Sub-GHz (`CC1101`) y 2.4 GHz (`nRF24`) para localizar transmisores ocultos cercanos.
+- [ ] **Sub-GHz Jam Detect:** alerta pasiva ante portadora continua prolongada en 315 / 433.92 / 868 / 915 MHz que bloquee mandos o sensores de alarma (`CC1101`).
+
+### Radio 2.4 GHz (`Radio → nRF24 2.4GHz`)
+- [ ] **MouseJack:** detección e inyección de paquetes HID sobre dongles inalámbricos 2.4 GHz propietarios vulnerables (no Bluetooth).
+- [ ] **Kb Inject:** inyección de pulsaciones sobre teclados inalámbricos 2.4 GHz sin cifrado vía `nRF24L01+`.
+- [ ] **Drone Scan (2.4 GHz RC):** detección y decodificación de protocolos de radiocontrol 2.4 GHz (`FlySky`, `DSMX`, etc.) mediante `nRF24L01+`.
+- [ ] **GamePad:** sniffer/decodificador de mandos inalámbricos propietarios de 2.4 GHz.
 
 ---
 

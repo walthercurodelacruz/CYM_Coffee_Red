@@ -5,7 +5,7 @@
 <h1 align="center">CYM_Coffee_Red — Cheap Yellow Monster (C5 + RF-HAT Edition)</h1>
 
 <p align="center">
-  <b>v3.0.39</b> · Portable Wi-Fi 6, BLE 5, GPS Wardriving, IEEE 802.15.4 &amp; Sub-GHz / NFC / IR security toolkit
+  <b>v3.0.40</b> · Portable Wi-Fi 6, BLE 5, GPS Wardriving, IEEE 802.15.4 &amp; Sub-GHz / NFC / IR security toolkit
 </p>
 
 <p align="center">

@@ -2797,9 +2797,6 @@ typedef struct {
 } nrf24_futaba_ctx_t;
 PSRAM_ATTR static nrf24_futaba_ctx_t *s_nfut = NULL;
 
-PSRAM_ATTR static int       s_n24_page = 0;
-PSRAM_ATTR static lv_obj_t *s_n24_pages[NRF24_NUM_PAGES];
-PSRAM_ATTR static lv_obj_t *s_n24_page_lbl = NULL;
 PSRAM_ATTR static bool           s_n24_jam_active    = false;
 PSRAM_ATTR static nrf24_jam_mode_t s_n24_jam_mode    = NRF24_JAM_TEST;
 PSRAM_ATTR static lv_obj_t      *s_n24_jam_status    = NULL;
@@ -3309,8 +3306,6 @@ LV_FONT_DECLARE(audio_rta_mic_font);
 static void show_audio_rta(void);
 #endif
 static void category_tile_event_cb(lv_event_t *e);
-static void show_home_layout_popup(void);   // Settings > Home Layout chooser
-static void home_layout_show_menu_async(void *arg);
 
 // ── Disco mode Easter egg ──────────────────────────────────────────────────
 typedef struct { uint8_t r, g, b; } disco_rgb_t;
@@ -4796,11 +4791,8 @@ static void nvs_settings_load(void)
         if (nvs_get_u8(h, NVS_KEY_ORIENT, &orient) == ESP_OK && orient <= 3) {
             screen_orientation = orient;
         }
-        uint8_t h4 = 0;
-        if (nvs_get_u8(h, NVS_KEY_HOME_4CAT, &h4) == ESP_OK) {
-            g_home_layout_4cat = (h4 != 0);
-            g_home_layout_nvs_present = true;
-        }
+        g_home_layout_4cat = false;
+        g_home_layout_nvs_present = true;
         uint16_t smin = 100, smax = 300;
         if (nvs_get_u16(h, NVS_KEY_SCAN_MIN, &smin) == ESP_OK) {
             scan_time_min_ms = smin;
@@ -4980,26 +4972,6 @@ static void nvs_settings_save_scan_time(uint16_t min_ms, uint16_t max_ms)
         nvs_commit(h);
         nvs_close(h);
         ESP_LOGI(TAG, "NVS: saved scan time = %u-%ums", min_ms, max_ms);
-    }
-}
-
-static void nvs_settings_save_home_layout(bool four_cat)
-{
-    nvs_handle_t h;
-    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "NVS: open failed for home layout: %s", esp_err_to_name(err));
-        return;
-    }
-    err = nvs_set_u8(h, NVS_KEY_HOME_4CAT, four_cat ? 1 : 0);
-    if (err == ESP_OK) err = nvs_set_u8(h, NVS_KEY_HOME_ASKED, 1);
-    if (err == ESP_OK) err = nvs_commit(h);
-    nvs_close(h);
-    if (err == ESP_OK) {
-        g_home_layout_nvs_present = true;
-        ESP_LOGI(TAG, "NVS: saved home_layout = %s", four_cat ? "Modern" : "Classic");
-    } else {
-        ESP_LOGE(TAG, "NVS: save failed for home layout: %s", esp_err_to_name(err));
     }
 }
 
@@ -8325,10 +8297,7 @@ log_heap_stats("display-drawbuffers-before");
 #endif
     if (sd_startup_prompt_deferred)
         sd_startup_provision_requested = show_sd_startup_provision_prompt(sd_startup_missing);
-    bool show_home_layout_setup = !g_home_layout_nvs_present;
-
     create_home_ui();
-    if (show_home_layout_setup) show_home_layout_popup();
     if (sd_startup_provision_requested) {
         sd_prov_pending_after_format = false;
         sd_prov_pending_start = true;
@@ -11172,7 +11141,7 @@ static void snifferdog_yes_btn_cb(lv_event_t *e)
     (void)e;
     
     // Recreate base page to keep title bar
-    create_function_page_base("Snifferdog");
+    create_function_page_base("Auto Deauth");
     g_screen_stop_fn = snifferdog_stop;  // stop attack on ANY exit (top ‹ Back / Home / forward nav)
 
     // Set snifferdog UI active flag
@@ -18391,34 +18360,21 @@ static void show_main_tiles(void)
     lv_obj_set_style_pad_gap(tiles_container, 6, 0);
     lv_obj_set_flex_flow(tiles_container, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_flex_align(tiles_container, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_clear_flag(tiles_container, LV_OBJ_FLAG_SCROLLABLE);
-
-    create_tile(tiles_container, LV_SYMBOL_WIFI,        "WiFi",          UI_ACCENT_BLUE,         main_tile_event_cb, "WiFi Menu");
-    create_tile(tiles_container, MY_SYMBOL_BLUETOOTH_B, "Bluetooth",    UI_ACCENT_CYAN,         main_tile_event_cb, "Bluetooth");
-    // Detect & Defend — the defensive counterpart line: for every attack CYM can run,
-    // a detector for the same attack seen nearby. Placed 3rd in the home grid.
-    create_tile(tiles_container, MY_SYMBOL_SHIELD,      "Detect &\nDefend", lv_color_hex(0x1B5E20), main_tile_event_cb, "Detect & Defend");
-    create_tile(tiles_container, MY_SYMBOL_CAR,         "Wardrive",     COLOR_MATERIAL_RED,     main_tile_event_cb, "Wardrive");
-    create_tile(tiles_container, LV_SYMBOL_SETTINGS,    "Settings",     UI_ACCENT_GREEN,        main_tile_event_cb, "Settings");
-    create_tile(tiles_container, MY_SYMBOL_CLOCK, "Clock", lv_color_hex(0x00897B), main_tile_event_cb, "Clock Classic");
-#if BOARD_HAS_AUDIO_RTA
-    create_tile(tiles_container,RTA_MIC_SYMBOL,"Audio RTA",UI_ACCENT_CYAN,main_tile_event_cb,"Audio RTA");
-#endif
-#if CONFIG_BOARD_WS_C5_35
-    create_tile(tiles_container, MY_SYMBOL_CAMERA, "QR\nDecoder", UI_ACCENT_CYAN, main_tile_event_cb, "QR Decoder");
-    /* Additional WS35 tool must remain reachable in both orientations. */
-    lv_obj_add_flag(tiles_container, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scrollbar_mode(tiles_container, LV_SCROLLBAR_MODE_AUTO);
-#endif
-    // Go Dark moved from a home tile to the top-bar power button (title_bar, far-right).
-    create_tile(tiles_container, MY_SYMBOL_SITEMAP,     "IOT/OT",       lv_color_hex(0x00695C), main_tile_event_cb, "IOT/OT");
-    // NFC/RFID Hub — always visible; works with RF-HAT PN532 (DIP 3) or standalone breakout on CN1
-    create_tile(tiles_container, MY_SYMBOL_MICROCHIP, "NFC/\nRFID",  lv_color_hex(0x00695C), main_tile_event_cb, "NFC Hub");
-    // NM-RF-HAT tiles — shown only when the addon board is enabled in Hardware Options
+
+    create_tile(tiles_container, LV_SYMBOL_WIFI,        "WiFi",             UI_ACCENT_BLUE,         main_tile_event_cb, "WiFi Menu");
+    create_tile(tiles_container, MY_SYMBOL_BLUETOOTH_B, "Bluetooth",        UI_ACCENT_CYAN,         main_tile_event_cb, "Bluetooth");
+    create_tile(tiles_container, MY_SYMBOL_SHIELD,      "Detect &\nDefend", lv_color_hex(0x1B5E20), main_tile_event_cb, "Detect & Defend");
+    create_tile(tiles_container, MY_SYMBOL_CAR,         "Wardrive",         COLOR_MATERIAL_RED,     main_tile_event_cb, "Wardrive");
+    create_tile(tiles_container, MY_SYMBOL_SITEMAP,     "IOT/OT",           lv_color_hex(0x00695C), main_tile_event_cb, "IOT/OT");
+    // NM-RF-HAT tiles — shown when the addon board is enabled in Hardware Options
     if (g_rf_hat_enabled) {
-        create_tile(tiles_container, MY_SYMBOL_WAVE,  "Infrared", lv_color_hex(0xE65100), main_tile_event_cb, "IR Menu");
-        create_tile(tiles_container, MY_SYMBOL_TOWER, "Radio",    lv_color_hex(0x6A1B9A), main_tile_event_cb, "Radio Menu");
+        create_tile(tiles_container, MY_SYMBOL_TOWER,   "Radio",            lv_color_hex(0x6A1B9A), main_tile_event_cb, "Radio Menu");
+        create_tile(tiles_container, MY_SYMBOL_WAVE,    "Infrared",         lv_color_hex(0xE65100), main_tile_event_cb, "IR Menu");
     }
+    create_tile(tiles_container, MY_SYMBOL_MICROCHIP,   "NFC/\nRFID",       lv_color_hex(0x00695C), main_tile_event_cb, "NFC Hub");
+    create_tile(tiles_container, MY_SYMBOL_CLOCK,       "Clock",            lv_color_hex(0x00897B), main_tile_event_cb, "Clock Classic");
+    create_tile(tiles_container, LV_SYMBOL_SETTINGS,    "Settings",         UI_ACCENT_GREEN,        main_tile_event_cb, "Settings");
 
     apply_menu_bg();
 
@@ -21764,18 +21720,14 @@ static void show_attack_tiles_screen(void)
     lv_obj_set_flex_align(attack_tiles, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START);
     lv_obj_clear_flag(attack_tiles, LV_OBJ_FLAG_SCROLLABLE);
     
-    // Row 1: Deauth, Evil Twin, SAE, Handshake, Deauth Client
-    create_small_tile(attack_tiles, LV_SYMBOL_CHARGE, "Deauth", COLOR_MATERIAL_RED, attack_tile_event_cb, "Deauth");
-    create_small_tile(attack_tiles, LV_SYMBOL_WARNING, "Evil Twin", COLOR_MATERIAL_ORANGE, attack_tile_event_cb, "Evil Twin");
-    create_small_tile(attack_tiles, LV_SYMBOL_POWER, "SAE", COLOR_MATERIAL_PINK, attack_tile_event_cb, "SAE Overflow");
-    create_small_tile(attack_tiles, LV_SYMBOL_DOWNLOAD, "Handshake", COLOR_MATERIAL_AMBER, attack_tile_event_cb, "Handshaker");
-    create_small_tile(attack_tiles, LV_SYMBOL_LIST, "Deauth Client", lv_color_make(183, 28, 28), attack_tile_event_cb, "Deauth Client");
-    // Row 2: ARP Poison, MITM, Rogue AP, WPA-SEC Upload, Observer
-    create_small_tile(attack_tiles, LV_SYMBOL_SHUFFLE, "ARP Poison", COLOR_MATERIAL_TEAL, attack_tile_event_cb, "ARP Poison");
-    create_small_tile(attack_tiles, LV_SYMBOL_LOOP, "MITM", lv_color_make(121, 85, 72), attack_tile_event_cb, "MITM");
-    create_small_tile(attack_tiles, LV_SYMBOL_WIFI, "Rogue AP", COLOR_MATERIAL_INDIGO, attack_tile_event_cb, "Rogue AP");
-    create_small_tile(attack_tiles, LV_SYMBOL_UPLOAD, "WPA-SEC", COLOR_MATERIAL_CYAN, attack_tile_event_cb, "WPA-SEC Upload");
-    create_small_tile(attack_tiles, LV_SYMBOL_EYE_OPEN, "Observer", COLOR_MATERIAL_PURPLE, attack_tile_event_cb, "Sniffer");
+    // Targeted AP attacks only (global Handshaker, WiFi Observer, and WPA-SEC Upload live in their own menus)
+    create_small_tile(attack_tiles, LV_SYMBOL_CHARGE,  "Deauth",        COLOR_MATERIAL_RED,         attack_tile_event_cb, "Deauth");
+    create_small_tile(attack_tiles, LV_SYMBOL_LIST,    "Deauth Client", lv_color_make(183, 28, 28), attack_tile_event_cb, "Deauth Client");
+    create_small_tile(attack_tiles, LV_SYMBOL_WARNING, "Evil Twin",     COLOR_MATERIAL_ORANGE,      attack_tile_event_cb, "Evil Twin");
+    create_small_tile(attack_tiles, LV_SYMBOL_POWER,   "SAE",           COLOR_MATERIAL_PINK,        attack_tile_event_cb, "SAE Overflow");
+    create_small_tile(attack_tiles, LV_SYMBOL_SHUFFLE, "ARP Poison",    COLOR_MATERIAL_TEAL,        attack_tile_event_cb, "ARP Poison");
+    create_small_tile(attack_tiles, LV_SYMBOL_LOOP,    "MITM",          lv_color_make(121, 85, 72), attack_tile_event_cb, "MITM");
+    create_small_tile(attack_tiles, LV_SYMBOL_WIFI,    "Rogue AP",      COLOR_MATERIAL_INDIGO,      attack_tile_event_cb, "Rogue AP");
     
     // Horizontal separator line above Selected Networks
     lv_obj_t *separator = lv_obj_create(content);
@@ -22235,9 +22187,12 @@ static void show_global_attacks_screen(void)
     lv_obj_t *portal_tile = create_tile(tiles, LV_SYMBOL_WIFI, "Portal", COLOR_MATERIAL_ORANGE, NULL, NULL);
     lv_obj_add_event_cb(portal_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Portal");
     
-    // Snifferdog tile - Purple
-    lv_obj_t *snifferdog_tile = create_tile(tiles, LV_SYMBOL_EYE_OPEN, "Sniffer dog", COLOR_MATERIAL_PURPLE, NULL, NULL);
+    // Auto Deauth (promiscuous channel-hopping client deauther)
+    lv_obj_t *snifferdog_tile = create_tile(tiles, MY_SYMBOL_SKULL_CROSS, "Auto\nDeauth", COLOR_MATERIAL_PURPLE, NULL, NULL);
     lv_obj_add_event_cb(snifferdog_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Snifferdog");
+
+    // Drone Spoof (synthetic Remote ID beacon transmitter)
+    create_tile(tiles, MY_SYMBOL_GHOST, "Drone\nSpoof", lv_color_hex(0x4A148C), main_tile_event_cb, "Drone Spoof");
     
     // Wardrive is a passive collection tool, not an attack.
     // It lives on the main home screen and has its own dedicated menu.
@@ -22260,25 +22215,21 @@ static void show_wifi_menu_screen(void)
     lv_obj_set_flex_align(tiles, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_clear_flag(tiles, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *scan_tile = create_tile(tiles, LV_SYMBOL_WIFI,       "Scan &\nAttack",   UI_ACCENT_BLUE,   main_tile_event_cb, "WiFi Scan & Attack");
+    lv_obj_t *scan_tile = create_tile(tiles, LV_SYMBOL_WIFI,            "Scan &\nAttack",   UI_ACCENT_BLUE,          main_tile_event_cb, "WiFi Scan & Attack");
     (void)scan_tile;
-    lv_obj_t *atk_tile  = create_tile(tiles, MY_SYMBOL_SKULL_CROSS, "WiFi\nAttacks",    UI_ACCENT_RED,    main_tile_event_cb, "Global WiFi Attacks");
+    lv_obj_t *atk_tile  = create_tile(tiles, MY_SYMBOL_SKULL_CROSS,     "WiFi\nAttacks",    UI_ACCENT_RED,           main_tile_event_cb, "Global WiFi Attacks");
     (void)atk_tile;
-    lv_obj_t *dm_tile   = create_tile(tiles, MY_SYMBOL_SATELLITE,  "Deauth\nMon.",     UI_ACCENT_AMBER,  main_tile_event_cb, "Deauth Monitor");
-    (void)dm_tile;
-    lv_obj_t *obs_tile  = create_tile(tiles, MY_SYMBOL_BINOCULARS, "WiFi\nObserver",   UI_ACCENT_PURPLE, main_tile_event_cb, "WiFi Sniff&Karma");
+    lv_obj_t *obs_tile  = create_tile(tiles, MY_SYMBOL_BINOCULARS,      "WiFi\nObserver",   UI_ACCENT_PURPLE,        main_tile_event_cb, "WiFi Sniff&Karma");
     (void)obs_tile;
-    lv_obj_t *dd_tile   = create_tile(tiles, MY_SYMBOL_JET_FIGHTER,"Drone\nStuff",     lv_color_hex(0x1B5E20), main_tile_event_cb, "Drone Stuff");
-    (void)dd_tile;
-    lv_obj_t *wana_tile = create_tile(tiles, MY_SYMBOL_CHART_BAR,  "Channel\nAnalyzer", lv_color_hex(0x1A237E), main_tile_event_cb, "Chanalizer");
+    lv_obj_t *wana_tile = create_tile(tiles, MY_SYMBOL_CHART_BAR,       "Channel\nAnalyzer",lv_color_hex(0x1A237E),  main_tile_event_cb, "Chanalizer");
     (void)wana_tile;
-    lv_obj_t *wscope_tile = create_tile(tiles, MY_SYMBOL_WAVE,     "WiFi\nScope",      lv_color_hex(0x006064), main_tile_event_cb, "WiFi Scope");
+    lv_obj_t *wscope_tile = create_tile(tiles, MY_SYMBOL_WAVE,          "WiFi\nScope",      lv_color_hex(0x006064),  main_tile_event_cb, "WiFi Scope");
     (void)wscope_tile;
-    lv_obj_t *espnow_tile = create_tile(tiles, MY_SYMBOL_SATELLITE_DISH, "ESPNow\nScout", lv_color_hex(0x004D40), main_tile_event_cb, "ESP-NOW Scout");
-    (void)espnow_tile;
-    lv_obj_t *wcap_tile = create_tile(tiles, LV_SYMBOL_DOWNLOAD, "WiFi\nCapture", lv_color_hex(0x00695C), main_tile_event_cb, "WiFi Capture");
+    lv_obj_t *wcap_tile = create_tile(tiles, LV_SYMBOL_DOWNLOAD,        "WiFi\nCapture",    lv_color_hex(0x00695C),  main_tile_event_cb, "WiFi Capture");
     (void)wcap_tile;
-    lv_obj_t *obslog_tile = create_tile(tiles, MY_SYMBOL_DATABASE, "Passive\nLog", lv_color_hex(0x311B92), main_tile_event_cb, "Passive Log");
+    lv_obj_t *espnow_tile = create_tile(tiles, MY_SYMBOL_SATELLITE_DISH,"ESPNow\nScout",    lv_color_hex(0x004D40),  main_tile_event_cb, "ESP-NOW Scout");
+    (void)espnow_tile;
+    lv_obj_t *obslog_tile = create_tile(tiles, MY_SYMBOL_DATABASE,      "Passive\nLog",     lv_color_hex(0x311B92),  main_tile_event_cb, "Passive Log");
     (void)obslog_tile;
 }
 
@@ -26533,8 +26484,7 @@ static void show_data_transfer_screen(void)
     lv_obj_clear_flag(tiles, LV_OBJ_FLAG_SCROLLABLE);
 
     create_tile(tiles, MY_SYMBOL_SERVER,  "AP File\nServer",   UI_ACCENT_CYAN,          data_transfer_tile_cb, "AP File Server");
-    create_tile(tiles, MY_SYMBOL_LAPTOP, "WiFi\nClient",      COLOR_MATERIAL_GREEN,     data_transfer_tile_cb, "WiFi Client");
-    create_tile(tiles, MY_SYMBOL_CLOUD_UP,"Wardrive\nUpload",  lv_color_hex(0xE91E63),  data_transfer_tile_cb, "Wardrive Upload");
+    create_tile(tiles, MY_SYMBOL_LAPTOP,  "WiFi\nClient",      COLOR_MATERIAL_GREEN,    data_transfer_tile_cb, "WiFi Client");
     create_tile(tiles, LV_SYMBOL_UPLOAD,  "WPA-SEC\nUpload",   UI_ACCENT_CYAN,          data_transfer_tile_cb, "WPA-SEC Upload");
 
 }
@@ -26898,22 +26848,6 @@ static void show_timing_popup(void)
 // ============================================================================
 
 static lv_obj_t *screen_popup = NULL;
-static lv_obj_t *screen_home_classic_radio = NULL;
-static lv_obj_t *screen_home_4cat_radio = NULL;
-static const bool SCREEN_HOME_LAYOUT_CHOICE[2] = { false, true };
-
-static void screen_home_layout_radio_cb(lv_event_t *e)
-{
-    const bool *choice = (const bool *)lv_event_get_user_data(e);
-    bool four_cat = choice && *choice;
-    if (four_cat) {
-        lv_obj_clear_state(screen_home_classic_radio, LV_STATE_CHECKED);
-        lv_obj_add_state(screen_home_4cat_radio, LV_STATE_CHECKED);
-    } else {
-        lv_obj_add_state(screen_home_classic_radio, LV_STATE_CHECKED);
-        lv_obj_clear_state(screen_home_4cat_radio, LV_STATE_CHECKED);
-    }
-}
 
 static void screen_popup_close_cb(lv_event_t *e)
 {
@@ -26923,8 +26857,6 @@ static void screen_popup_close_cb(lv_event_t *e)
     timeout_dropdown      = NULL;
     brightness_slider     = NULL;
     brightness_value_label = NULL;
-    screen_home_classic_radio = NULL;
-    screen_home_4cat_radio = NULL;
 }
 
 static void screen_popup_save_cb(lv_event_t *e)
@@ -26947,14 +26879,6 @@ static void screen_popup_save_cb(lv_event_t *e)
     nvs_settings_save_brightness(screen_brightness_pct);
     set_backlight_percent(screen_brightness_pct);
 
-    bool new_home_4cat = screen_home_4cat_radio &&
-        lv_obj_has_state(screen_home_4cat_radio, LV_STATE_CHECKED);
-    bool home_layout_changed = (new_home_4cat != g_home_layout_4cat);
-    if (home_layout_changed || !g_home_layout_nvs_present) {
-        g_home_layout_4cat = new_home_4cat;
-        nvs_settings_save_home_layout(new_home_4cat);
-    }
-
 #if defined(CONFIG_BOARD_NM_CYD_C5) || defined(CONFIG_BOARD_WS_C5_28) || defined(CONFIG_BOARD_WS_C5_35) || defined(CONFIG_BOARD_CYD2USB)
     uint8_t new_orient = orient_dropdown ? (uint8_t)lv_dropdown_get_selected(orient_dropdown)
                                          : screen_orientation;
@@ -26965,8 +26889,6 @@ static void screen_popup_save_cb(lv_event_t *e)
     timeout_dropdown      = NULL;
     brightness_slider     = NULL;
     brightness_value_label = NULL;
-    screen_home_classic_radio = NULL;
-    screen_home_4cat_radio = NULL;
 #if defined(CONFIG_BOARD_NM_CYD_C5) || defined(CONFIG_BOARD_WS_C5_28) || defined(CONFIG_BOARD_WS_C5_35) || defined(CONFIG_BOARD_CYD2USB)
     orient_dropdown       = NULL;
     // Persist + REBOOT on change (same pattern as Recalibrate Touch). Orientation is
@@ -26981,7 +26903,6 @@ static void screen_popup_save_cb(lv_event_t *e)
         esp_restart();
     }
 #endif
-    if (home_layout_changed) lv_async_call(home_layout_show_menu_async, NULL);
 }
 
 #if defined(CONFIG_BOARD_TOUCH_XPT2046)
@@ -27204,37 +27125,6 @@ static void show_screen_popup_measured(void)
     lv_obj_center(recal_lbl);
     lv_obj_add_event_cb(recal_btn, screen_popup_recal_cb, LV_EVENT_CLICKED, NULL);
 #endif  // CONFIG_BOARD_TOUCH_XPT2046
-
-    /* Home Layout radio choices */
-    lv_obj_t *home_row = lv_obj_create(dialog);
-    lv_obj_set_size(home_row, lv_pct(100), 32);
-    lv_obj_set_style_bg_opa(home_row, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(home_row, 0, 0);
-    lv_obj_set_style_pad_all(home_row, 0, 0);
-    lv_obj_set_style_pad_column(home_row, 8, 0);
-    lv_obj_clear_flag(home_row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(home_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(home_row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_t *home_hdr = lv_label_create(home_row);
-    lv_label_set_text(home_hdr, "Home:");
-    lv_obj_set_style_text_color(home_hdr, COLOR_MATERIAL_TEAL, 0);
-    lv_obj_set_style_text_font(home_hdr, &lv_font_montserrat_12, 0);
-    screen_home_classic_radio = lv_checkbox_create(home_row);
-    lv_checkbox_set_text(screen_home_classic_radio, "Classic");
-    lv_obj_set_style_text_color(screen_home_classic_radio, COLOR_MATERIAL_TEAL, 0);
-    lv_obj_set_style_text_font(screen_home_classic_radio, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_radius(screen_home_classic_radio, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
-    lv_obj_add_event_cb(screen_home_classic_radio, screen_home_layout_radio_cb,
-                        LV_EVENT_VALUE_CHANGED, (void *)&SCREEN_HOME_LAYOUT_CHOICE[0]);
-    screen_home_4cat_radio = lv_checkbox_create(home_row);
-    lv_checkbox_set_text(screen_home_4cat_radio, "Modern");
-    lv_obj_set_style_text_color(screen_home_4cat_radio, COLOR_MATERIAL_TEAL, 0);
-    lv_obj_set_style_text_font(screen_home_4cat_radio, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_radius(screen_home_4cat_radio, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
-    lv_obj_add_event_cb(screen_home_4cat_radio, screen_home_layout_radio_cb,
-                        LV_EVENT_VALUE_CHANGED, (void *)&SCREEN_HOME_LAYOUT_CHOICE[1]);
-    if (g_home_layout_4cat) lv_obj_add_state(screen_home_4cat_radio, LV_STATE_CHECKED);
-    else                    lv_obj_add_state(screen_home_classic_radio, LV_STATE_CHECKED);
 
     // Portrait: grow-spacer above the buttons so they drop to the lower area, centered
     // between the Recalibrate button and the bottom edge (a matching spacer follows).
@@ -28222,116 +28112,6 @@ static void settings_tile_event_cb_measured(lv_event_t *e)
 }
 
 // Settings screen - shows submenu with Compromised Data, Scan Time, RedTeam mode, Download Mode
-// ── Home Layout chooser popup (Settings > Home Layout) ──────────────────────
-// Lets the user switch between the classic tile grid and the 4-category router
-// Home at runtime. The choice is persisted in NVS and applied immediately by
-// jumping Home, so it takes effect with a single tap (no reboot needed — the
-// Home is rebuilt fresh on every visit, reading g_home_layout_4cat at dispatch).
-static lv_obj_t *home_layout_popup = NULL;
-static const bool HOME_LAYOUT_CHOICE[2] = { false, true };  // [0]=Classic, [1]=Modern
-
-static void home_layout_close_cb(lv_event_t *e)
-{
-    (void)e;
-    if (home_layout_popup) { lv_obj_del(home_layout_popup); home_layout_popup = NULL; }
-}
-
-static void home_layout_show_menu_async(void *arg)
-{
-    (void)arg;
-    if (home_layout_popup) { lv_obj_del(home_layout_popup); home_layout_popup = NULL; }
-    show_menu();
-}
-
-static void home_layout_choose_cb(lv_event_t *e)
-{
-    const bool *p = (const bool *)lv_event_get_user_data(e);
-    bool four_cat = (p && *p);
-    g_home_layout_4cat = four_cat;
-    nvs_settings_save_home_layout(four_cat);
-    lv_async_call(home_layout_show_menu_async, NULL);
-}
-
-static void show_home_layout_popup(void)
-{
-    if (home_layout_popup) return;
-
-    home_layout_popup = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(home_layout_popup, lv_disp_get_hor_res(NULL), lv_disp_get_ver_res(NULL));
-    lv_obj_set_pos(home_layout_popup, 0, 0);
-    lv_obj_set_style_bg_color(home_layout_popup, ui_bg_color(), 0);
-    lv_obj_set_style_bg_opa(home_layout_popup, LV_OPA_70, 0);
-    lv_obj_set_style_border_width(home_layout_popup, 0, 0);
-    lv_obj_set_style_radius(home_layout_popup, 0, 0);
-    lv_obj_clear_flag(home_layout_popup, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(home_layout_popup, LV_OBJ_FLAG_CLICKABLE);
-
-    bool ls = lv_disp_get_hor_res(NULL) > lv_disp_get_ver_res(NULL);
-
-    lv_obj_t *dialog = lv_obj_create(home_layout_popup);
-    if (ls) lv_obj_set_size(dialog, lv_disp_get_hor_res(NULL) - 40, LV_SIZE_CONTENT);
-    else    lv_obj_set_size(dialog, 220, LV_SIZE_CONTENT);
-    // Bounded height + scroll as a safety net so the dialog can never overflow the
-    // shorter landscape screen (per cym-landscape-support.md fixed-layout rule).
-    lv_obj_set_style_max_height(dialog, lv_disp_get_ver_res(NULL) - 16, 0);
-    lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_panel_color(), 0);
-    lv_obj_set_style_border_color(dialog, lv_color_hex(0x3F51B5), 0);
-    lv_obj_set_style_border_width(dialog, 2, 0);
-    lv_obj_set_style_radius(dialog, 12, 0);
-    lv_obj_set_scroll_dir(dialog, LV_DIR_VER);
-    lv_obj_set_scrollbar_mode(dialog, LV_SCROLLBAR_MODE_AUTO);
-    lv_obj_set_flex_flow(dialog, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(dialog, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_all(dialog, 10, 0);
-    lv_obj_set_style_pad_gap(dialog, 8, 0);
-
-    lv_obj_t *title = lv_label_create(dialog);
-    lv_label_set_text(title, "Home Layout");
-    lv_obj_set_style_text_color(title, ui_text_color(), 0);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
-
-    lv_obj_t *hint = lv_label_create(dialog);
-    lv_label_set_text(hint, g_home_layout_nvs_present
-        ? "Choose how the Home screen is organised."
-        : "Choose your Home style. You can change it later in Screen Settings.");
-    lv_obj_set_width(hint, lv_pct(100));
-    lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_color(hint, ui_muted_color(), 0);
-    lv_obj_set_style_text_font(hint, &lv_font_montserrat_12, 0);
-
-    // Two choice buttons; the active one is highlighted + labelled "(current)".
-    for (int i = 0; i < 2; i++) {
-        bool four   = HOME_LAYOUT_CHOICE[i];
-        bool active = (four == g_home_layout_4cat);
-        lv_obj_t *btn = lv_btn_create(dialog);
-        lv_obj_set_size(btn, lv_pct(100), 44);
-        lv_obj_set_style_bg_color(btn, active ? lv_color_hex(0x3F51B5) : lv_color_make(70,70,70), 0);
-        lv_obj_set_style_radius(btn, 8, 0);
-        lv_obj_set_style_border_width(btn, active ? 2 : 0, 0);
-        lv_obj_set_style_border_color(btn, lv_color_white(), 0);
-        lv_obj_add_event_cb(btn, home_layout_choose_cb, LV_EVENT_CLICKED, (void *)&HOME_LAYOUT_CHOICE[i]);
-        lv_obj_t *l = lv_label_create(btn);
-        lv_label_set_text_fmt(l, "%s%s", four ? "Modern" : "Classic",
-                              active ? "  (current)" : "");
-        lv_obj_set_style_text_color(l, ui_text_color(), 0);
-        lv_obj_set_style_text_font(l, &lv_font_montserrat_14, 0);
-        lv_obj_center(l);
-    }
-
-    if (g_home_layout_nvs_present) {
-        lv_obj_t *cancel = lv_btn_create(dialog);
-        lv_obj_set_size(cancel, lv_pct(100), 34);
-        lv_obj_set_style_bg_color(cancel, lv_color_make(60,60,60), 0);
-        lv_obj_set_style_radius(cancel, 8, 0);
-        lv_obj_add_event_cb(cancel, home_layout_close_cb, LV_EVENT_CLICKED, NULL);
-        lv_obj_t *cl = lv_label_create(cancel);
-        lv_label_set_text(cl, "Cancel");
-        lv_obj_set_style_text_color(cl, ui_text_color(), 0);
-        lv_obj_set_style_text_font(cl, &lv_font_montserrat_12, 0);
-        lv_obj_center(cl);
-    }
-}
 
 // ============================================================================
 // Universal Clock: offline display, client sync, and local AP NTP service
@@ -29510,9 +29290,9 @@ static void show_settings_screen_measured(void)
     lv_obj_set_style_pad_gap(tiles, 4, 0);
     lv_obj_set_flex_flow(tiles, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_flex_align(tiles, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_clear_flag(tiles, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollbar_mode(tiles, LV_SCROLLBAR_MODE_AUTO);
 
-    create_tile(tiles, MY_SYMBOL_KEY,            "Captured\nData",  COLOR_TILE_BLUE,         settings_tile_event_cb, "Compromised Data");
+    create_tile(tiles, MY_SYMBOL_KEY,            "Captured\nData",     COLOR_TILE_BLUE,         settings_tile_event_cb, "Compromised Data");
     create_tile(tiles, MY_SYMBOL_CLOCK,          "Timing",             COLOR_MATERIAL_PURPLE,   settings_tile_event_cb, "Timing");
     create_tile(tiles, LV_SYMBOL_DOWNLOAD,       "Download\nMode",     COLOR_MATERIAL_RED,      settings_tile_event_cb, "Download Mode");
     create_tile(tiles, MY_SYMBOL_DESKTOP,        "Screen",             COLOR_MATERIAL_TEAL,     settings_tile_event_cb, "Screen");
@@ -29523,7 +29303,6 @@ static void show_settings_screen_measured(void)
 #if CONFIG_BOARD_HAS_VIBRATOR
     create_tile(tiles, LV_SYMBOL_AUDIO,          "Vibrator\nTest",     lv_color_hex(0x9C27B0),  settings_tile_event_cb, "Vibrator Test");
 #endif
-    create_tile(tiles, MY_SYMBOL_CLOCK,          "Clock",              lv_color_hex(0x00897B),  settings_tile_event_cb, "Clock");
 
     lv_obj_t *ver = lv_label_create(function_page);
     lv_label_set_text(ver, "LAB5 " FW_VERSION);
@@ -34606,38 +34385,34 @@ static void show_bluetooth_screen(void)
     lv_obj_set_style_pad_gap(tiles, 4, 0);
     lv_obj_set_flex_flow(tiles, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_flex_align(tiles, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_clear_flag(tiles, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollbar_mode(tiles, LV_SCROLLBAR_MODE_AUTO);
 
-    // BT Scan & Select - first tile, cyan
+    // BT Scan & Select - first tile, cyan (includes targeted BT Locator, GATT Walker, Target Attacks)
     lv_obj_t *btsas_tile = create_tile(tiles, MY_SYMBOL_CROSSHAIRS,   "BT Scan\n& Select", UI_ACCENT_CYAN, NULL, NULL);
     lv_obj_add_event_cb(btsas_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BT Scan & Select");
 
     // BT Observer - auto-enumerate all nearby devices
-    lv_obj_t *btobs_tile = create_tile(tiles, MY_SYMBOL_BINOCULARS, "BT\nObserver", lv_color_hex(0x7B1FA2), NULL, NULL);
+    lv_obj_t *btobs_tile = create_tile(tiles, MY_SYMBOL_BINOCULARS,   "BT\nObserver", lv_color_hex(0x7B1FA2), NULL, NULL);
     lv_obj_add_event_cb(btobs_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BT Observer");
 
     // AirTag scan - Apple-like gray
-    lv_obj_t *airtag_tile = create_tile(tiles, MY_SYMBOL_TAG,          "AirTag\nScan", lv_color_make(142, 142, 147), NULL, NULL);
+    lv_obj_t *airtag_tile = create_tile(tiles, MY_SYMBOL_TAG,         "AirTag\nScan", lv_color_make(142, 142, 147), NULL, NULL);
     lv_obj_add_event_cb(airtag_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"AirTag scan");
 
-    // BT Locator - Blue
-    lv_obj_t *locator_tile = create_tile(tiles, MY_SYMBOL_CROSSHAIRS,   "BT Locator", COLOR_TILE_BLUE, NULL, NULL);
-    lv_obj_add_event_cb(locator_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BT Locator");
-
     // BT Lookout - Red
-    lv_obj_t *lookout_tile = create_tile(tiles, MY_SYMBOL_SHIELD,       "BT\nLookout", COLOR_MATERIAL_RED, NULL, NULL);
+    lv_obj_t *lookout_tile = create_tile(tiles, MY_SYMBOL_SHIELD,     "BT\nLookout", COLOR_MATERIAL_RED, NULL, NULL);
     lv_obj_add_event_cb(lookout_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Dee Dee Detector");
 
     // BT Attacks - Orange
-    lv_obj_t *btatk_tile = create_tile(tiles, MY_SYMBOL_SKULL_CROSS, "BT\nAttacks", COLOR_MATERIAL_AMBER, NULL, NULL);
+    lv_obj_t *btatk_tile = create_tile(tiles, MY_SYMBOL_SKULL_CROSS,  "BT\nAttacks", COLOR_MATERIAL_AMBER, NULL, NULL);
     lv_obj_add_event_cb(btatk_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BT Attacks");
 
-    // BLE PCAP - teal
-    lv_obj_t *pcap_tile = create_tile(tiles, MY_SYMBOL_NET_WIRED, "BLE\nPCAP", lv_color_hex(0x00897B), NULL, NULL);
+    // All BLE PCAP - teal
+    lv_obj_t *pcap_tile = create_tile(tiles, MY_SYMBOL_NET_WIRED,     "All BLE\nPCAP", lv_color_hex(0x00897B), NULL, NULL);
     lv_obj_add_event_cb(pcap_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BLE PCAP");
 
-    // BLE Targeted Capture - targeted single-device filter PCAP
-    lv_obj_t *tgtcap_tile = create_tile(tiles, LV_SYMBOL_EYE_OPEN, "BLE\nTargeted", lv_color_hex(0x1B5E20), NULL, NULL);
+    // Target PCAP - targeted single-device filter PCAP
+    lv_obj_t *tgtcap_tile = create_tile(tiles, LV_SYMBOL_EYE_OPEN,    "Target\nPCAP", lv_color_hex(0x1B5E20), NULL, NULL);
     lv_obj_add_event_cb(tgtcap_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BLE Targeted");
 
     // HoneyPair - BLE honeypot / pairing telemetry logger
@@ -38216,8 +37991,8 @@ static void show_bt_attack_tiles_screen(void)
     lv_obj_t *add_lookout_tile = create_tile(tiles, MY_SYMBOL_SHIELD,       "Add to\nBT Lookout", COLOR_MATERIAL_RED, NULL, NULL);
     lv_obj_add_event_cb(add_lookout_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Add to Lookout");
 
-    // BT Attacks — opens directed attack menu (Spoof, Disconnect) targeting selected device
-    lv_obj_t *attacks_tile = create_tile(tiles, MY_SYMBOL_SKULL_CROSS, "BT\nAttacks", COLOR_MATERIAL_AMBER, NULL, NULL);
+    // Target Attacks — opens directed attack menu (Clone Target, BLE Disconnect) targeting selected device
+    lv_obj_t *attacks_tile = create_tile(tiles, MY_SYMBOL_SKULL_CROSS, "Target\nAttacks", COLOR_MATERIAL_AMBER, NULL, NULL);
     lv_obj_add_event_cb(attacks_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"Directed BT Attacks");
 
 }
@@ -39813,7 +39588,7 @@ static void show_directed_bt_attacks_screen(void)
     lv_obj_set_flex_flow(tiles, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_flex_align(tiles, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
 
-    lv_obj_t *spoof_tile = create_tile(tiles, MY_SYMBOL_MASK,        "Device\nSpoof", COLOR_MATERIAL_ORANGE, NULL, NULL);
+    lv_obj_t *spoof_tile = create_tile(tiles, MY_SYMBOL_MASK,        "Clone\nTarget", COLOR_MATERIAL_ORANGE, NULL, NULL);
     lv_obj_add_event_cb(spoof_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BLE Spoof SAS");
 
     lv_obj_t *disc_tile = create_tile(tiles, MY_SYMBOL_UNLINK,    "BLE\nDisconnect", COLOR_MATERIAL_PINK, NULL, NULL);
@@ -40544,15 +40319,6 @@ static void show_ble_blaster_screen(void)
     s_blaster_tmr = lv_timer_create(s_blaster_timer_cb, 500, NULL);
 }
 
-/* Navigate to Passive Log from the BT Attacks menu.
- * show_obs_store_screen() defaults back to WiFi menu; override to return here. */
-static void bt_passivelog_tile_cb(lv_event_t *e)
-{
-    (void)e;
-    show_obs_store_screen();
-    g_screen_back_fn = show_bt_attacks_screen;
-}
-
 static void show_bt_attacks_screen(void)
 {
     create_function_page_base("BT Attacks");
@@ -40575,20 +40341,17 @@ static void show_bt_attacks_screen(void)
     lv_obj_t *blaster_tile = create_tile(tiles, MY_SYMBOL_TOWER, "BLE\nBlaster", lv_color_make(160, 20, 20), NULL, NULL);
     lv_obj_add_event_cb(blaster_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BLE Blaster");
 
-    lv_obj_t *spoof_gen_tile = create_tile(tiles, MY_SYMBOL_MASK,        "Device\nSpoof", COLOR_MATERIAL_ORANGE, NULL, NULL);
+    lv_obj_t *spoof_gen_tile = create_tile(tiles, MY_SYMBOL_MASK,     "Custom\nSpoof", COLOR_MATERIAL_ORANGE, NULL, NULL);
     lv_obj_add_event_cb(spoof_gen_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BLE Spoof General");
 
-    lv_obj_t *bd_tile = create_tile(tiles, LV_SYMBOL_KEYBOARD,    "Blue\nDuck", lv_color_make(0, 120, 200), NULL, NULL);
+    lv_obj_t *bd_tile = create_tile(tiles, LV_SYMBOL_KEYBOARD,        "Blue\nDuck", lv_color_make(0, 120, 200), NULL, NULL);
     lv_obj_add_event_cb(bd_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BlueDuck");
 
-    lv_obj_t *wp_tile = create_tile(tiles, MY_SYMBOL_BLUETOOTH_B, "Whisper\nPair", lv_color_make(140, 0, 180), NULL, NULL);
+    lv_obj_t *wp_tile = create_tile(tiles, MY_SYMBOL_BLUETOOTH_B,     "Whisper\nPair", lv_color_make(140, 0, 180), NULL, NULL);
     lv_obj_add_event_cb(wp_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"WhisperPair");
 
-    lv_obj_t *mitm_tile = create_tile(tiles, MY_SYMBOL_MASK, "BLE\nMITM", lv_color_make(160, 20, 20), NULL, NULL);
+    lv_obj_t *mitm_tile = create_tile(tiles, MY_SYMBOL_MASK,          "BLE\nMITM", lv_color_make(160, 20, 20), NULL, NULL);
     lv_obj_add_event_cb(mitm_tile, (lv_event_cb_t)attack_event_cb, LV_EVENT_CLICKED, (void*)"BLE MITM");
-
-    lv_obj_t *plog_tile = create_tile(tiles, LV_SYMBOL_LIST, "Passive\nLog", lv_color_make(74, 20, 140), NULL, NULL);
-    lv_obj_add_event_cb(plog_tile, bt_passivelog_tile_cb, LV_EVENT_CLICKED, NULL);
 }
 
 // ============================================================================
@@ -41345,11 +41108,11 @@ static void attack_dispatch(const char *attack_name)
 
     if (strcmp(attack_name, "Snifferdog") == 0) {
         // Show warning page - use base to avoid default center label
-        create_function_page_base("Snifferdog");
+        create_function_page_base("Auto Deauth");
         
         // Warning message in center
         lv_obj_t *warning_label = lv_label_create(function_page);
-        lv_label_set_text(warning_label, "Warning: This will start\nSnifferdog attack.\n\nAre you sure?");
+        lv_label_set_text(warning_label, "Warning: This will start\nAuto Deauth on nearby\nWi-Fi clients.\n\nAre you sure?");
         lv_obj_set_style_text_align(warning_label, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_text_color(warning_label, ui_text_color(), 0);
         lv_obj_set_style_text_font(warning_label, &lv_font_montserrat_16, 0);
@@ -45687,15 +45450,11 @@ static void show_detect_defend_screen(void)
     lv_obj_t *tiles = dd_tiles_container();
     create_tile(tiles, LV_SYMBOL_WIFI,           "Wi-Fi\nDefense", lv_color_hex(0x0D47A1), dd_menu_tile_cb, "WiFiDef");
     create_tile(tiles, MY_SYMBOL_BLUETOOTH_B,    "BT\nDefense",    lv_color_hex(0x4A148C), dd_menu_tile_cb, "BTDef");
-    // RF-HAT Defense: both its sub-tiles are still coming-soon, so fade the category too.
-    { lv_obj_t *rf = create_tile(tiles, MY_SYMBOL_SATELLITE_DISH, "RF-HAT\nDefense",lv_color_hex(0x1B5E20), dd_menu_tile_cb, "RFHatDef");
-      if (rf) lv_obj_set_style_opa(rf, LV_OPA_80, 0); }
-    // Shared quick-access detectors (identical in both Home layouts — see show_cat_defend).
     create_tile(tiles, MY_SYMBOL_SATELLITE,      "Deauth\nMon.",   UI_ACCENT_AMBER,        main_tile_event_cb, "Deauth Monitor");
     create_tile(tiles, MY_SYMBOL_JET_FIGHTER,    "Drone\nDetect",  lv_color_hex(0x1B5E20), dd_menu_tile_cb, "Drone");
 }
 
-// Wi-Fi Defense category — live detectors (full colour) + planned (faded, Coming Soon).
+// Wi-Fi Defense category — live detectors only.
 static void show_dd_wifi_screen(void)
 {
     create_function_page_base("Wi-Fi Defense");
@@ -45703,15 +45462,10 @@ static void show_dd_wifi_screen(void)
     lv_obj_t *tiles = dd_tiles_container();
     create_tile(tiles, MY_SYMBOL_GHOST,       "Pwn\nDetect",     lv_color_hex(0x1A237E), dd_menu_tile_cb, "Pwnagotchi");
     create_tile(tiles, MY_SYMBOL_SKULL_CROSS, "Deauth\nHarvest", lv_color_hex(0x7A1F1F), dd_menu_tile_cb, "Harvester");
-    dd_soon_tile(tiles, MY_SYMBOL_SITEMAP,   "Evil\nTwin",      "Evil Twin");
-    dd_soon_tile(tiles, MY_SYMBOL_WAVE,      "Beacon\nFlood",   "Beacon Flood");
-    dd_soon_tile(tiles, MY_SYMBOL_NET_WIRED, "Pine-\napple",    "Pineapple");
-    dd_soon_tile(tiles, MY_SYMBOL_TERMINAL,  "Rogue\nESP",      "Rogue ESP");
     create_tile(tiles, MY_SYMBOL_EYE,        "Hidden\nCamera",  lv_color_hex(0x00695C), dd_menu_tile_cb, "Hidden Camera");
-    dd_soon_tile(tiles, MY_SYMBOL_TOWER,     "RF\nJamming",     "RF Jamming");
 }
 
-// Bluetooth Defense category — live detectors (full colour) + planned (faded, Coming Soon).
+// Bluetooth Defense category — live detectors only.
 static void show_dd_bt_screen(void)
 {
     create_function_page_base("Bluetooth Defense");
@@ -45722,8 +45476,6 @@ static void show_dd_bt_screen(void)
     create_tile(tiles, MY_SYMBOL_TAG,         "Anti-\nStalk",     lv_color_hex(0x00695C), dd_menu_tile_cb, "Anti-Stalk");
     create_tile(tiles, MY_SYMBOL_ID_CARD,     "Skimmer\nDetect",  lv_color_hex(0x827717), dd_menu_tile_cb, "Skimmer");
     create_tile(tiles, MY_SYMBOL_CIRCLE_NODES,"Mesh-\ntastic",    lv_color_hex(0x004D40), dd_menu_tile_cb, "Meshtastic");
-    dd_soon_tile(tiles, MY_SYMBOL_EYE_SLASH,   "Smart\nGlasses", "Smart Glasses");
-    dd_soon_tile(tiles, MY_SYMBOL_BINOCULARS,  "Camera\nBLE",    "Camera BLE");
 }
 
 // RF-HAT Defense category — needs the NM-RF-HAT; all planned (faded, Coming Soon) for now.
@@ -49621,7 +49373,7 @@ static void drone_exit_cb(lv_event_t *e)
 {
     (void)e;
     drone_detector_stop();
-    show_drone_stuff_screen();
+    show_detect_defend_screen();
 }
 
 // Detail view — scrollable parsed fields for one drone record.
@@ -49803,7 +49555,7 @@ static void show_drone_detector_screen(void)
 
     create_function_page_base("Drone Detector");
     g_screen_stop_fn  = drone_detector_stop;
-    g_screen_back_fn  = show_drone_stuff_screen;   /* Back goes to Drone Stuff submenu */
+    g_screen_back_fn  = show_detect_defend_screen;
     drone_ui_active = true;
 
     drone_status_lbl = lv_label_create(function_page);
@@ -50319,7 +50071,7 @@ static void show_drone_spoof_screen(void)
 
     create_function_page_base("Drone Spoof");
     g_screen_stop_fn = drone_spoof_stop;
-    g_screen_back_fn = show_drone_stuff_screen;
+    g_screen_back_fn = show_global_attacks_screen;
 
     // Landscape: the 114px keyboard would cover the Prev/Next nav row and Start button.
     // Compress the field stack, shrink the keyboard, and drop the redundant field label
@@ -59344,7 +59096,7 @@ static void nrf24_hat_claim(void)
     if (cc1101_is_init())       cc1101_deinit();   // frees GPIO8 + GPIO9
 }
 
-// ── Stub helper ───────────────────────────────────────────────────────────────
+// ── Error / notice card helper ────────────────────────────────────────────────
 
 static void s_n24_stub_screen(const char *title_text, const char *detail)
 {
@@ -59376,44 +59128,19 @@ static void s_n24_stub_screen(const char *title_text, const char *detail)
     rfhat_add_back_btn("nRF24", show_nrf24_screen);
 }
 
-// ── Page navigation ───────────────────────────────────────────────────────────
-
-static const char *s_n24_page_strs[NRF24_NUM_PAGES] = { "1/2", "2/2" };
-
-static void s_n24_page_prev_cb(lv_event_t *e)
-{
-    (void)e;
-    if (s_n24_page <= 0) return;
-    lv_obj_add_flag(s_n24_pages[s_n24_page], LV_OBJ_FLAG_HIDDEN);
-    s_n24_page--;
-    lv_obj_clear_flag(s_n24_pages[s_n24_page], LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text(s_n24_page_lbl, s_n24_page_strs[s_n24_page]);
-}
-
-static void s_n24_page_next_cb(lv_event_t *e)
-{
-    (void)e;
-    if (s_n24_page >= NRF24_NUM_PAGES - 1) return;
-    lv_obj_add_flag(s_n24_pages[s_n24_page], LV_OBJ_FLAG_HIDDEN);
-    s_n24_page++;
-    lv_obj_clear_flag(s_n24_pages[s_n24_page], LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text(s_n24_page_lbl, s_n24_page_strs[s_n24_page]);
-}
+// ── Single-page tile container helper ─────────────────────────────────────────
 
 static lv_obj_t *s_n24_make_page(lv_obj_t *parent)
 {
     lv_obj_t *p = lv_obj_create(parent);
-    // Landscape: match visible container height so the 2-row grid seats near the top
-    // (portrait keeps 238). Same rationale as s_cc1101_make_page.
-    bool pg_ls = (screen_orientation == 1 || screen_orientation == 3);
-    lv_obj_set_size(p, lv_disp_get_hor_res(NULL), pg_ls ? (lv_disp_get_ver_res(NULL) - 76) : 238);
+    lv_obj_set_size(p, lv_disp_get_hor_res(NULL), lv_disp_get_ver_res(NULL) - 34);
     lv_obj_set_style_bg_opa(p, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(p, 0, 0);
     lv_obj_set_style_pad_all(p, 4, 0);
     lv_obj_set_style_pad_gap(p, 4, 0);
     lv_obj_set_flex_flow(p, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_flex_align(p, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_clear_flag(p, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollbar_mode(p, LV_SCROLLBAR_MODE_AUTO);
     return p;
 }
 
@@ -59430,24 +59157,6 @@ static void s_n24_tile_cb(lv_event_t *e)
     else if (strcmp(name, "Jammer")  == 0) show_nrf24_jammer_screen();
     else if (strcmp(name, "Futaba")  == 0) show_nrf24_futaba_screen();
     else if (strcmp(name, "FoxHunt") == 0) show_nrf24_foxhunt_screen();
-    else if (strcmp(name, "MouseJack") == 0)
-        s_n24_stub_screen(LV_SYMBOL_USB "  MouseJack",
-            "Hijack/inject packets into\nunprotected 2.4GHz keyboards\nand mice.\n\n"
-            "FOR AUTHORIZED TESTING\nONLY - illegal otherwise.\n\n"
-            "Coming in next version.");
-    else if (strcmp(name, "KbInject") == 0)
-        s_n24_stub_screen(LV_SYMBOL_KEYBOARD "  Keyboard Inject",
-            "Inject keystrokes via\nnRF24 to unprotected\nwireless keyboards.\n\n"
-            "FOR AUTHORIZED TESTING\nONLY - illegal otherwise.\n\n"
-            "Coming in next version.");
-    else if (strcmp(name, "Drone")   == 0)
-        s_n24_stub_screen(MY_SYMBOL_SATELLITE "  Drone Scanner",
-            "Detect and decode\n2.4GHz drone control\nprotocols (FlySky, DSMX).\n\n"
-            "Coming in next version.");
-    else if (strcmp(name, "GamePad") == 0)
-        s_n24_stub_screen(LV_SYMBOL_LOOP "  GamePad Monitor",
-            "Capture 2.4GHz wireless\ngamepad inputs\n(Logitech, generic HID).\n\n"
-            "Coming in next version.");
 }
 
 // ── Main nRF24 menu screen ────────────────────────────────────────────────────
@@ -59469,29 +59178,20 @@ static void show_nrf24_screen(void)
     s_n24fox_hbtn = NULL; s_n24fox_status = NULL;
 
     nrf24_hat_claim();
-    // Keep the page the user was on so returning from a page-2 child screen restores
-    // page 2 (was forced to page 1). Clamp only, in case it is somehow out of range.
-    if (s_n24_page < 0 || s_n24_page >= NRF24_NUM_PAGES) s_n24_page = 0;
 
     create_function_page_base("nRF24L01 2.4GHz");
     apply_menu_bg();
 
-    // Tile container
+    // Single-page container for the 7 implemented nRF24 tools (no stub page 2 or 1/2 bar)
     lv_obj_t *tc = lv_obj_create(function_page);
-    lv_obj_set_size(tc, lv_disp_get_hor_res(NULL), lv_disp_get_ver_res(NULL) - 76);  // portrait 244; landscape shrinks to fit above nav
+    lv_obj_set_size(tc, lv_disp_get_hor_res(NULL), lv_disp_get_ver_res(NULL) - 34);
     lv_obj_align(tc, LV_ALIGN_TOP_MID, 0, 30);
     lv_obj_set_style_bg_opa(tc, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(tc, 0, 0);
     lv_obj_set_style_pad_all(tc, 0, 0);
     lv_obj_clear_flag(tc, LV_OBJ_FLAG_SCROLLABLE);
 
-    for (int i = 0; i < NRF24_NUM_PAGES; i++) {
-        s_n24_pages[i] = s_n24_make_page(tc);
-        if (i > 0) lv_obj_add_flag(s_n24_pages[i], LV_OBJ_FLAG_HIDDEN);
-    }
-
-    // Page 1: Core tools
-    lv_obj_t *p1 = s_n24_pages[0];
+    lv_obj_t *p1 = s_n24_make_page(tc);
     create_tile(p1, LV_SYMBOL_SETTINGS,      "HW\nTest",     lv_color_hex(0x37474F), s_n24_tile_cb, "HWTest");
     create_tile(p1, MY_SYMBOL_WAVE,          "Ch\nScan",     lv_color_hex(0x006064), s_n24_tile_cb, "ChScan");
     create_tile(p1, LV_SYMBOL_EYE_OPEN,      "Sniffer",      lv_color_hex(0x1B5E20), s_n24_tile_cb, "Sniff");
@@ -59499,63 +59199,6 @@ static void show_nrf24_screen(void)
     create_tile(p1, MY_SYMBOL_SKULL_CROSS,   "Jammer",       UI_ACCENT_RED,          s_n24_tile_cb, "Jammer");
     create_tile(p1, MY_SYMBOL_CAR,           "Futaba\nS-FHSS",lv_color_hex(0xE65100),s_n24_tile_cb, "Futaba");
     create_tile(p1, MY_SYMBOL_PERSON_WALKING,"Fox\nHunt",    lv_color_hex(0xE65100),s_n24_tile_cb, "FoxHunt");
-
-    // Page 2: Research stubs (with legal warnings where required)
-    lv_obj_t *p2 = s_n24_pages[1];
-    create_tile(p2, LV_SYMBOL_USB,           "Mouse\nJack",  UI_ACCENT_RED,          s_n24_tile_cb, "MouseJack");
-    create_tile(p2, LV_SYMBOL_KEYBOARD,      "Kb\nInject",   UI_ACCENT_RED,          s_n24_tile_cb, "KbInject");
-    create_tile(p2, MY_SYMBOL_SATELLITE,     "Drone\nScan",  lv_color_hex(0x1565C0), s_n24_tile_cb, "Drone");
-    create_tile(p2, LV_SYMBOL_LOOP,          "Game\nPad",    lv_color_hex(0x1B5E20), s_n24_tile_cb, "GamePad");
-
-    // Navigation bar
-    lv_obj_t *nav = lv_obj_create(function_page);
-    lv_obj_set_size(nav, lv_disp_get_hor_res(NULL) - 10, 34);
-    lv_obj_align(nav, LV_ALIGN_BOTTOM_MID, 0, -12);
-    lv_obj_set_style_bg_opa(nav, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(nav, 0, 0);
-    lv_obj_set_style_pad_all(nav, 0, 0);
-    lv_obj_set_flex_flow(nav, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(nav, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(nav, 6, 0);
-    lv_obj_clear_flag(nav, LV_OBJ_FLAG_SCROLLABLE);
-
-    // Redundant "‹ Radio" back button removed (Stage 5B T2a) — the top-bar ‹ Back
-    // goes up to the Radio menu; nRF24 is deinit'd by the next peripheral's *_claim().
-
-    lv_obj_t *prev_btn = lv_btn_create(nav);
-    lv_obj_set_size(prev_btn, 32, 28);
-    lv_obj_set_style_bg_color(prev_btn, lv_color_make(50,50,80), LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(prev_btn, 0, 0);
-    lv_obj_set_style_radius(prev_btn, 6, 0);
-    lv_obj_t *prev_lbl = lv_label_create(prev_btn);
-    lv_label_set_text(prev_lbl, LV_SYMBOL_LEFT);
-    lv_obj_set_style_text_font(prev_lbl, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(prev_lbl, lv_color_white(), 0);
-    lv_obj_center(prev_lbl);
-    lv_obj_add_event_cb(prev_btn, s_n24_page_prev_cb, LV_EVENT_CLICKED, NULL);
-
-    s_n24_page_lbl = lv_label_create(nav);
-    lv_label_set_text(s_n24_page_lbl, "1/2");
-    lv_obj_set_style_text_font(s_n24_page_lbl, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(s_n24_page_lbl, lv_color_hex(0x42A5F5), 0);
-
-    lv_obj_t *next_btn = lv_btn_create(nav);
-    lv_obj_set_size(next_btn, 32, 28);
-    lv_obj_set_style_bg_color(next_btn, lv_color_make(50,50,80), LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(next_btn, 0, 0);
-    lv_obj_set_style_radius(next_btn, 6, 0);
-    lv_obj_t *next_lbl = lv_label_create(next_btn);
-    lv_label_set_text(next_lbl, LV_SYMBOL_RIGHT);
-    lv_obj_set_style_text_font(next_lbl, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(next_lbl, lv_color_white(), 0);
-    lv_obj_center(next_lbl);
-    lv_obj_add_event_cb(next_btn, s_n24_page_next_cb, LV_EVENT_CLICKED, NULL);
-
-    // Show the remembered page (pages were built with only page 0 visible).
-    for (int i = 0; i < NRF24_NUM_PAGES; i++)
-        lv_obj_add_flag(s_n24_pages[i], LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(s_n24_pages[s_n24_page], LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text(s_n24_page_lbl, s_n24_page_strs[s_n24_page]);
 }
 
 // ── HW Test ───────────────────────────────────────────────────────────────────

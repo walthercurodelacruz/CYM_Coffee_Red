@@ -33,11 +33,12 @@ Guía práctica orientada a tu dispositivo (**NM-CYD-C5 Colorful + NM-RF-HAT**).
 
 ---
 
-## 2. Modos de menú: Modern vs Classic
+## 2. Navegación y Menú Principal Único
 
-En el primer arranque eliges entre **Modern** (agrupado por objetivo: *Attack*, *Defend*, *Recon & Scan*, *Tools & System*) o **Classic** (agrupado por radio: *WiFi*, *Bluetooth*, *Wardrive*, *Radio*, *Infrared*, *NFC/RFID*, *Settings*). Puedes cambiarlo en **`Settings` → `Screen` → `Home:`** y guardar.
+El menú principal organiza todas las herramientas por **radio o módulo físico**, sin entradas duplicadas ni opciones *Coming Soon* vacías:
+`WiFi` · `Bluetooth` · `Detect & Defend` · `Wardrive` · `IOT/OT` · `Radio` *(RF-HAT)* · `Infrared` *(RF-HAT)* · `NFC/RFID` · `Clock` · `Settings`.
 
-> **Atajo útil:** al final de varios menús verás avisos legales o confirmaciones antes de transmitir. Tocar la barra superior te da acceso rápido a **‹ Back**, **Home** y estado de GPS/hora.
+> **Atajo útil:** al final de varios menús verás avisos legales o confirmaciones antes de transmitir. Tocar la barra superior te da acceso rápido a **‹ Back**, **Home**, estado de GPS/hora y botón **Go Dark**.
 
 ---
 
@@ -45,16 +46,14 @@ En el primer arranque eliges entre **Modern** (agrupado por objetivo: *Attack*, 
 
 | Opción en pantalla | Qué hace realmente | Requiere / Notas |
 |---|---|---|
-| **Scan & Attack** | Escanea redes Wi-Fi cercanas y muestra su seguridad con colores MFP (verde = protegida 802.11w, amarillo = opcional, rojo = vulnerable a deauth). Al elegir una red puedes lanzar **Deauth**, **Evil Twin**, **Captive Portal**, **Handshake Capture** o **ARP Poisoning**. | Guarda capturas en `/sdcard/lab/handshakes/`. |
-| **WiFi Attacks** | Ataques globales sin elegir un único AP previo: **Blackout** (Evil Twin/deauth masivo), **Handshaker** (caza automática de handshakes 4-way y PMKID en 2.4+5 GHz), **Portal** (portal cautivo genérico) y **Sniffer dog** (monitor rápido). | Credenciales del portal se ven en *Settings → Captured Data*. |
-| **WiFi Observer** | Sniffer promiscuo que lista APs junto con sus clientes conectados y *Probe Requests* que buscan los móviles. Incluye botón **Karma** para levantar un Evil Twin con el SSID que pide un cliente. | Permite saltar directo a deauth dirigido sobre un cliente. |
+| **Scan & Attack** | Escanea redes Wi-Fi cercanas y muestra su seguridad con colores MFP (verde = protegida 802.11w, amarillo = opcional, rojo = vulnerable a deauth). Al elegir una red puedes lanzar ataques dirigidos: **Deauth**, **Deauth Client**, **Evil Twin**, **SAE** (WPA3), **ARP Poison**, **MITM** o **Rogue AP**. | Ataques contra AP(s) seleccionados. |
+| **WiFi Attacks** | Ataques globales sin elegir un AP previo: **Blackout** (ataque masivo), **Handshaker** (caza automática de handshakes 4-way y PMKID en 2.4+5 GHz), **Portal** (portal cautivo libre), **Auto Deauth** (deauth automático en salto de canales) y **Drone Spoof** (baliza Remote ID sintética). | Credenciales/handshakes se ven en *Settings → Captured Data*. |
+| **WiFi Observer** | Sniffer promiscuo que lista APs junto con sus clientes conectados y *Probe Requests* que buscan los móviles. Incluye botón **Karma** para levantar un AP con el SSID que pide un cliente. | Permite saltar directo a deauth dirigido sobre un cliente. |
 | **Channel Analyzer** | Mapa gráfico ancho de ocupación de canales Wi-Fi (2.4 + 5 GHz) agrupando SSIDs por color. Arrastra con el dedo para pausar el desplazamiento. | Pasivo, solo lectura. |
 | **WiFi Scope** | Cascada (*waterfall*) de nivel RSSI por canal en tiempo real (13 canales en 2.4 GHz o 25 en 5 GHz). Útil para localizar fuentes de señal o interferencias. | Pasivo, solo lectura. |
 | **WiFi Capture** | Selecciona un AP y graba sus tramas Wi-Fi directamente a archivo `.pcap` en la microSD. | Requiere microSD. |
-| **ESP-NOW Scout** | Descubre dispositivos ESP32 usando el protocolo **ESP-NOW** (canales 1–13), muestra su MAC, RSSI y contenido en texto/hex; permite descifrar unicast si cargas claves LMK en `/sdcard/lab/espnow/profiles.json`. | Exporta logs `.txt`/`.json` a SD. |
+| **ESPNow Scout** | Descubre dispositivos ESP32 usando el protocolo **ESP-NOW** (canales 1–13), muestra su MAC, RSSI y contenido en texto/hex; permite descifrar unicast si cargas claves LMK en `/sdcard/lab/espnow/profiles.json`. | Exporta logs `.txt`/`.json` a SD. |
 | **Passive Log** | Visor de dispositivos Wi-Fi/BLE registrados pasivamente en sesiones anteriores. | Lee desde SD/memoria. |
-| **Drone Stuff (`Drone Detect` / `Drone Spoof`)** | **Detect:** escanea balizas Remote ID (ASTM F3411 / DJI) en Wi-Fi y BLE mostrando serial, operador, altitud y GPS. **Spoof:** emite una baliza sintética configurable para pruebas de laboratorio. | Dual-mode Wi-Fi + BLE. |
-| **Deauth Client** | Descubre de forma pasiva qué clientes están conectados a qué AP cercano, sin inyectar paquetes. | Útil para reconocimiento previo. |
 
 ---
 
@@ -62,18 +61,17 @@ En el primer arranque eliges entre **Modern** (agrupado por objetivo: *Attack*, 
 
 | Opción en pantalla | Qué hace realmente | Notas importantes |
 |---|---|---|
-| **BT Scan & Select** | Escaneo activo BLE. Muestra nombre, fabricante (vía `ouilist.bin`), RSSI y etiqueta `[M]` (Matter) o `[FP]` (Fast Pair). Al elegir un dispositivo abre acciones dirigidas: **BT Locator**, **GATT Walker**, **Add to BT Lookout**, **Device Spoof** y **BLE Disconnect**. | Permite guardar listas `btsc_*.json` con GPS. |
+| **BT Scan & Select** | Escaneo activo BLE. Muestra nombre, fabricante (vía `ouilist.bin`), RSSI y etiqueta `[M]` (Matter) o `[FP]` (Fast Pair). Al elegir un dispositivo abre acciones dirigidas: **BT Locator**, **GATT Walker**, **Add to BT Lookout** y **Target Attacks** (**Clone Target** y **BLE Disconnect**). | Permite guardar listas `btsc_*.json` con GPS. |
 | **BT Observer** | Escaneo BLE seguido de **GATT Walker automático** en todos los dispositivos encontrados, decodificando Company IDs, URIs, servicios y características. | Guarda JSON detallado en SD. |
-| **BT Attacks → `BLE Spam`** | **Inunda el aire cada 100 ms con popups falsos** rotando MAC aleatoria en cada paquete. Tiene **8 modos**: *Apple Prox. Pair*, *Samsung Fast Connect*, *Google Fast Pair*, *Windows Swift Pair*, *All Platforms*, *AirTag*, *SmartTag* y **`Sour Apple (iOS Popups)`**. Busca saturar la pantalla del teléfono objetivo hasta forzar apagar su Bluetooth. | En iOS 17.2+ / Android actuales el OS limita la frecuencia de popups. |
+| **BT Attacks → `BLE Spam`** | **Inunda el aire cada 100 ms con popups falsos** rotando MAC aleatoria en cada paquete. Tiene **8 modos**: *Apple Prox. Pair*, *Samsung Fast Connect*, *Google Fast Pair*, *Windows Swift Pair*, *All Platforms*, *AirTag*, *SmartTag* y **`Sour Apple (iOS Popups)`**. | En iOS 17.2+ / Android actuales el OS limita la frecuencia de popups. |
 | **BT Attacks → `BLE Blaster`** | Inunda los **3 canales de publicidad BLE (37, 38 y 39)** con ráfagas de paquetes mínimos `ADV_NONCONN_IND` y MAC aleatoria cada 500 ms. Si tienes el **nRF24 activado (DIP 2)**, suma barrido RF físico simultáneo sobre esas 3 frecuencias. | Sin DIP 2 solo usa el radio BLE del C5. |
-| **BT Attacks → `Device Spoof`** | Clona la MAC y el nombre de un dispositivo (desde `/sdcard/lab/bluetooth/spooflist.csv`, creado en UI o preseleccionado desde *BT Scan & Select*). | — |
-| **BT Attacks → `BlueDuck`** | Emulador de **teclado Bluetooth HID** que ejecuta scripts DuckyScript (`.duck` en `/sdcard/lab/ble/blueduck/scripts/`) tras emparejarse con el móvil o PC. Soporta 9 identidades (*Wireless Keyboard*, *AirPods*, *Watch*, etc.) y modo *HUMAN_MODE*. | Incluye 13 scripts de ejemplo en `resources/`. |
+| **BT Attacks → `Custom Spoof`** | Clona una MAC y nombre personalizados (desde `/sdcard/lab/bluetooth/spooflist.csv` o creado manualmente en pantalla). Para clonar un dispositivo recién escaneado usa *BT Scan & Select → Target Attacks → Clone Target*. | — |
+| **BT Attacks → `BlueDuck`** | Emulador de **teclado Bluetooth HID** que ejecuta scripts DuckyScript (`.duck` en `/sdcard/lab/ble/blueduck/scripts/`) tras emparejarse con el móvil o PC. Soporta 9 identidades y modo *HUMAN_MODE*. | Incluye 13 scripts de ejemplo en `resources/`. |
 | **BT Attacks → `WhisperPair`** | Explota **CVE-2025-36911** en auriculares/accesorios **Google Fast Pair** vulnerables para forzar emparejamiento sin autorización (*Detect / Probe / Exploit*). | Etiqueta objetivos como `[FP]`. |
 | **BT Attacks → `BLE MITM` (`Notify Logger`)** | Se conecta a un dispositivo BLE objetivo y registra lecturas, escrituras y notificaciones GATT en vivo. | — |
 | **AirTag Scan** | Escáner dedicado de rastreadores (**Apple AirTag**, **Samsung SmartTag**, **Tile**). En AirTags permite pulsar **Ring** para hacerlo sonar. | — |
-| **BT Locator** | Rastreador por intensidad de señal (RSSI cada 10 s); si tienes vibrador en `GPIO26`, vibra más fuerte cuanto más cerca estás. | — |
 | **BT Lookout** | Vigilancia continua por lista de MACs o grupos de fabricantes (**OUI Groups**). Dispara alerta en pantalla y vibración cuando detecta un objetivo. | — |
-| **BLE PCAP / BLE Targeted** | Graban tramas de publicidad BLE en formato **PCAPNG (Kismet)** a la microSD (todo el aire o filtrado a un único dispositivo). | Requiere microSD. |
+| **All BLE PCAP / Target PCAP** | Graban tramas de publicidad BLE en formato **PCAPNG (Kismet)** a la microSD (`All BLE PCAP` = todo el aire; `Target PCAP` = filtrado a un solo dispositivo). | Requiere microSD. |
 | **HoneyPair** | Señuelo pasivo (*honeypot*) BLE que rota 9 perfiles de dispositivos cada 5 minutos y registra qué teléfonos intentan emparejarse con él. | Logs JSONL en SD. |
 | **List Wizard** | Compara hasta 4 escaneos guardados (`btsc_*.json`) para hallar dispositivos **únicos** de un lugar o **comunes** entre varias ubicaciones. | Muy útil para contra-vigilancia. |
 | **Saved Clones** | Navegador de perfiles GATT completos capturados previamente por *GATT Walker*. | — |
@@ -82,11 +80,11 @@ En el primer arranque eliges entre **Modern** (agrupado por objetivo: *Attack*, 
 
 ## 5. Detect & Defend (Defensa pasiva)
 
-Agrupa detectores pasivos para identificar ataques o dispositivos sospechosos a tu alrededor:
+Agrupa todos los detectores pasivos reales para identificar ataques o dispositivos cercanos:
 * **Deauth Mon.:** detecta ataques clásicos de desautenticación Wi-Fi en curso.
-* **Wi-Fi Defense → `Pwn Detect` / `Deauth Harvest` / `Hidden Camera`:** detectan actividad estilo Pwnagotchi, recolección de handshakes por *deauth/association-sweep* y cámaras ocultas por OUI/SSID (con modo *fox-hunt*).
-* **BT Defense → `BLE Spam Detect` / `Flipper Detect` / `Anti-Stalk` / `Skimmer Detect` / `Meshtastic`:** detectan ráfagas de BLE Spam (como *Sour Apple*), presencia de Flipper Zero, rastreadores (*Find My/SmartTag/DULT*), módulos seriales/skimmers y radios LoRa Meshtastic.
-* *(Nota: los tiles atenuados en gris son funciones marcadas como "Coming Soon" aún no implementadas).*
+* **Drone Detect:** escanea balizas Remote ID (ASTM F3411 / DJI) en Wi-Fi y BLE mostrando serial, operador, altitud y GPS.
+* **Wi-Fi Defense → `Pwn Detect` / `Deauth Harvest` / `Hidden Camera`:** detectan actividad estilo Pwnagotchi, recolección de handshakes por *deauth/association-sweep* y cámaras ocultas por OUI/SSID (con localizador RSSI).
+* **BT Defense → `BLE Spam Detect` / `Flipper Detect` / `Anti-Stalk` / `Skimmer Detect` / `Meshtastic`:** detectan ráfagas de BLE Spam, presencia de Flipper Zero, rastreadores persistentes, módulos seriales/skimmers y radios LoRa Meshtastic.
 
 ---
 
@@ -112,7 +110,7 @@ Agrupa detectores pasivos para identificar ataques o dispositivos sospechosos a 
 ### `Radio` → `nRF24 2.4GHz` (**DIP 2**)
 * **HW Test / Ch Scan:** prueba el módulo y grafica actividad en los 126 canales de 2.4 GHz.
 * **Sniffer / Saved Files:** captura tramas en formato `.nrf24` compatible con Flipper.
-* **MouseJack / Kb Inject / GamePad / Futaba S-FHSS / Drone Scan / Fox Hunt / Jammer:** pruebas con periféricos 2.4 GHz propietarios, escaneo/jamming de canales S-FHSS/BLE/BT/Wi-Fi.
+* **Futaba S-FHSS / Fox Hunt / Jammer:** escáner de radiocontrol Futaba S-FHSS, rastreador de proximidad 2.4 GHz y barrido de interferencia en 10 perfiles de banda *(usar solo en entorno aislado)*.
 
 ### `Radio` → `RF433 OOK/ASK` (**DIP 5**)
 * **Capture / Replay / OOK Scan / Fox Hunt / LBK Test / Jammer:** captura y reproducción directa por el módulo dedicado de 433 MHz (usa la antena de muelle inferior).
@@ -139,7 +137,7 @@ Agrupa detectores pasivos para identificar ataques o dispositivos sospechosos a 
 ### `Settings`
 * **Captured Data:** consulta contraseñas de *Evil Twin*, datos de *Portal* y *Handshakes* guardados.
 * **Timing:** ajusta tiempos de escaneo Wi-Fi por canal (min/max ms), duración de escaneo BT y timeout de conexión GATT.
-* **Screen:** brillo, tiempo de apagado de pantalla, **orientación (Portrait / Landscape)**, layout **Modern / Classic** y **Recalibrate Touch**.
+* **Screen:** brillo, tiempo de apagado de pantalla, **orientación (Portrait / Landscape)** y **Recalibrate Touch**.
 * **SD Card:** *Validate & Provision*, espacio libre, explorador de archivos, crear/borrar carpetas, remontar y formatear.
 * **GPS Info:** estado del fix, satélites, baudrate (`9600` / `115200 5 Hz`) y editor manual de posición de respaldo.
 * **Hardware Options:** activar/desactivar **NM-RF-HAT**.
