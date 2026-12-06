@@ -504,7 +504,7 @@
             </div>
 
             <div class="board-groups" id="boardSelectorRow" aria-label="Selector de placa"></div>
-            <div class="hint"><strong>¿Usas otra placa?</strong> Este fork solo mantiene soporte para <code>NM-CYD-C5</code>, <code>WS-C5-28</code>, <code>WS-C5-35</code> y <code>CYD-2432S028</code>. Para el resto de placas (<code>CYD-2432S028-L</code>, <code>HackerBox CYD</code>, <code>Hosyond ES3C35P</code>, <code>Pancake-C5</code>, <code>WS-S3-5B</code>, etc.) ve al proyecto base: <a href="https://jimgat.github.io/CYM/" target="_blank" rel="noopener">Web Flasher de JimGat/CYM</a> &middot; <a href="https://github.com/JimGat/CYM" target="_blank" rel="noopener">Repositorio upstream</a>.</div>
+            <div class="hint"><strong>Nota de compatibilidad:</strong> Este proyecto (<strong>CYM_Coffee_Red</strong>) se basa exclusivamente en la tarjeta <code>NM-CYD-C5 (+ NM-RF-HAT)</code>. Para cualquier otra tarjeta (<code>WS-C5-28</code>, <code>WS-C5-35</code>, <code>CYD-2432S028</code>, <code>Hosyond</code>, <code>Pancake-C5</code>, etc.) se recomienda usar el proyecto base <a href="https://jimgat.github.io/CYM/" target="_blank" rel="noopener">JimGat/CYM</a> (<a href="https://github.com/JimGat/CYM" target="_blank" rel="noopener">GitHub</a>) o <a href="https://github.com/pr3y/Bruce" target="_blank" rel="noopener">Bruce</a>.</div>
 
             <div class="actions">
               <button id="connectBtn" class="primary">Conectar</button>
@@ -663,13 +663,13 @@
         return `https://raw.githubusercontent.com/${owner}/${repo}/${STABLE_BRANCH}/${soc}/${path}`;
       };
 
-      // Placas soportadas en CYM_Coffee_Red (el resto redirige al proyecto base JimGat/CYM)
+      // Placa única soportada en CYM_Coffee_Red (otras placas: usar JimGat/CYM o Bruce)
       const BOARDS = {
         "nm-cyd-c5": {
           label: "NM-CYD-C5 (C5-RF-HAT)",
           chip: "ESP32-C5",
           soc: "ESP32C5",
-          desc: "Placa principal CYM_Coffee_Red — NM-CYD-C5 (Colorful) + módulo NM-RF-HAT (WiFi 6, BLE, CC1101, nRF24, PN532).",
+          desc: "Placa única de CYM_Coffee_Red — NM-CYD-C5 (Colorful) + módulo NM-RF-HAT (WiFi 6, BLE 5, 802.15.4, CC1101, nRF24, PN532, IR, RF433).",
           binDir: "binaries-esp32c5",
           appBin: "CYM-NM28C5.bin",
           fullBin: "CYM-NM28C5-full.bin",
@@ -677,45 +677,6 @@
           bootOffset: "0x2000",
           flashSize: "16MB",
           flashFreq: "80m",
-        },
-        "ws-c5-28": {
-          label: "WS-C5-28",
-          chip: "ESP32-C5",
-          soc: "ESP32C5",
-          desc: "Waveshare ESP32-C5-Touch-LCD-2.8 (32 MB flash, 8 MB PSRAM, táctil capacitivo).",
-          binDir: "binaries-ws-c5-28",
-          appBin: "CYM-WS-C5-28.bin",
-          fullBin: "CYM-WS-C5-28-full.bin",
-          manifest: "docs/manifest.ws-c5-28.json",
-          bootOffset: "0x2000",
-          flashSize: "32MB",
-          flashFreq: "80m",
-        },
-        "ws-c5-35": {
-          label: "WS-C5-35",
-          chip: "ESP32-C5",
-          soc: "ESP32C5",
-          desc: "Waveshare ESP32-C5-Touch-LCD-3.5 (ST7796 320x480, táctil FT6336, expansor CH32V006).",
-          binDir: "binaries-ws-c5-35",
-          appBin: "CYM-WS-C5-35.bin",
-          fullBin: "CYM-WS-C5-35-full.bin",
-          manifest: "docs/manifest.ws-c5-35.json",
-          bootOffset: "0x2000",
-          flashSize: "32MB",
-          flashFreq: "80m",
-        },
-        "cyd-2432s028": {
-          label: "CYD-2432S028",
-          chip: "ESP32",
-          soc: "ESP32",
-          desc: "CYD clásico ESP32-2432S028 (4 MB flash, ILI9341 320x240, XPT2046, soporte NM-RF-HAT vía shim).",
-          binDir: "binaries-cyd-2432s028",
-          appBin: "CYM-CYD-2432S028.bin",
-          fullBin: "CYM-CYD-2432S028-full.bin",
-          manifest: "docs/manifest.cyd-2432s028.json",
-          bootOffset: "0x1000",
-          flashSize: "4MB",
-          flashFreq: "40m",
         },
       };
 
@@ -1209,7 +1170,7 @@
 
       const renderBoardButtons = () => {
         ui.boardSelectorRow.innerHTML = "";
-        const classes = [["ESP32-C5", "ESP32-C5"], ["ESP32", "ESP32 Classic"]];
+        const classes = [["ESP32-C5", "ESP32-C5"]];
         classes.forEach(([chip, label]) => {
           const members = Object.keys(BOARDS).filter((id) => BOARDS[id].chip === chip);
           if (!members.length) return;
@@ -1254,7 +1215,7 @@
       renderBoardButtons();
       setRepoLink();
       if (requestedBoard && !hasRequestedBoard) {
-        log(`Aviso: la placa "${requestedBoard}" no se mantiene en CYM_Coffee_Red. Usa el proyecto base: https://jimgat.github.io/CYM/`);
+        log(`Aviso: CYM_Coffee_Red solo soporta NM-CYD-C5. Para "${requestedBoard}", usa JimGat/CYM (https://jimgat.github.io/CYM/) o Bruce (https://github.com/pr3y/Bruce).`);
       }
       loadManifest().catch(manifestError);
     </script>
