@@ -15,7 +15,7 @@ Este documento resume las 3 líneas fundamentales de mejora y el estado real de 
 ### 2. Web Flasher y Empaquetado para `CYM_Coffee_Red`
 - [x] Actualizar [`ESP32C5/docs/index.html`](ESP32C5/docs/index.html) para usar dinámicamente el repositorio actual (`walthercurodelacruz/CYM_Coffee_Red`) y mostrar el logo oficial Coffee Red.
 - [x] Publicar el Web Flasher estático en la rama `gh-pages` para GitHub Pages **sin** workflows de CI en `.github/workflows/` (evitando ejecuciones y fallos de compilación en GitHub Actions).
-- [x] Limitar soporte oficial del fork a **4 placas** (`nm-cyd-c5`, `ws-c5-28`, `ws-c5-35`, `cyd-2432s028`) en Web Flasher, `Makefile`, `scripts/build.sh` y READMEs, redirigiendo el resto de placas al proyecto base (`JimGat/CYM`).
+- [x] Centrar el soporte exclusivo del fork en la tarjeta principal **`nm-cyd-c5` (`NM-CYD-C5 + NM-RF-HAT`)**, retirando por completo el resto de placas (`ESP32/`, `ESP32S3/`, `ws-c5-28`, `ws-c5-35`, `pancake-c5`, etc.) y redirigiendo cualquier otra placa al proyecto base (`JimGat/CYM`) o `Bruce`.
 - [ ] Empaquetar un `sd-card-pack.zip` unificado para inicializar la microSD sin confusión.
 
 ### 3. Firmware, `NM-RF-HAT` y Limpieza Arquitectónica

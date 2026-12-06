@@ -5,7 +5,7 @@
 <h1 align="center">CYM_Coffee_Red — Cheap Yellow Monster (Edición C5 + RF-HAT)</h1>
 
 <p align="center">
-  <b>v3.0.38</b> · Toolkit portátil de seguridad Wi-Fi 6, BLE 5, Wardriving GPS, IEEE 802.15.4 y Sub-GHz / NFC / IR
+  <b>v3.0.39</b> · Toolkit portátil de seguridad Wi-Fi 6, BLE 5, Wardriving GPS, IEEE 802.15.4 y Sub-GHz / NFC / IR
 </p>
 
 <p align="center">
@@ -41,18 +41,16 @@
 
 ## Hardware Soportado
 
-**`CYM_Coffee_Red`** mantiene soporte únicamente para las siguientes **4 placas**:
+**`CYM_Coffee_Red`** se basa **exclusivamente en la tarjeta principal `NM-CYD-C5 (+ NM-RF-HAT)`**. Todas las demás placas fueron retiradas para centrar el desarrollo, las pruebas de campo y la limpieza de código en este único hardware:
 
-| Placa | Target | Notas y estado |
+| Placa | Target | Especificaciones |
 |---|---|---|
-| **NM-CYD-C5 (+ NM-RF-HAT)** | `nm-cyd-c5` | **Plataforma principal recomendada.** Wi-Fi 6 dual-band, BLE 5, 802.15.4, ST7789 + XPT2046, SD, GPS (`P5`), soporte completo de NM-RF-HAT. |
-| **Waveshare ESP32-C5-Touch-LCD-2.8** | `ws-c5-28` | Wi-Fi 6, BLE 5, 802.15.4, táctil capacitivo CST3530, RTC PCF85063A, IMU, audio y batería vía CH32V003. |
-| **Waveshare ESP32-C5-Touch-LCD-3.5** | `ws-c5-35` | Pantalla ST7796 3.5", táctil FT6336, CH32V006, AXP2101, RTC, **GPS RX** en `GPIO28`, Audio RTA y QR Decoder. |
-| **Classic CYD** (`ESP32-2432S028R`) | `cyd-2432s028` | Dual-core ESP32 (2.4 GHz + BLE 4.2, sin 5 GHz ni 802.15.4). Soporta **external GPS** en JST P3 (`GPIO1` RX) y **Classic USB Debug**. |
+| **NM-CYD-C5 (+ NM-RF-HAT)** | `nm-cyd-c5` | ESP32-C5 (RISC-V 240 MHz, 16 MB Flash, 8 MB PSRAM), Wi-Fi 6 dual-band (2.4 + 5 GHz), BLE 5, IEEE 802.15.4, ST7789 + XPT2046, microSD, GPS (`P5`), vibrador, WS2812 y soporte completo del **NM-RF-HAT** (CC1101, nRF24L01+, PN532 NFC, IR, RF433 OOK). |
 
-> **¿Usas otra placa (`CYD-2432S028-L`, `HackerBox CYD`, `Hosyond ES3C35P`, `Pancake-C5`, `WS-S3-5B`, etc.)?**  
-> Para todas las demás placas soportadas originalmente, dirígete al **proyecto base (`JimGat/CYM`)** del cual deriva este fork:  
-> 🔗 **Repositorio base:** [`github.com/JimGat/CYM`](https://github.com/JimGat/CYM) · **Web Flasher upstream:** [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/)
+> **¿Usas cualquier otra tarjeta (`WS-C5-28`, `WS-C5-35`, `CYD-2432S028`, `Hosyond`, `Pancake-C5`, etc.)?**  
+> Este proyecto está enfocado únicamente en `NM-CYD-C5`. Para cualquier otra tarjeta se recomienda usar el **proyecto base (`JimGat/CYM`)** o **Bruce**:  
+> 🔗 **Proyecto base (CYM):** [`github.com/JimGat/CYM`](https://github.com/JimGat/CYM) · [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/)  
+> 🔗 **Alternativa multi-placa (Bruce):** [`github.com/pr3y/Bruce`](https://github.com/pr3y/Bruce)
 
 ---
 
@@ -67,11 +65,8 @@
 # Cargar entorno ESP-IDF 6.0 (o usar contenedor docker.io/espressif/idf:release-v6.0)
 . /ruta/a/esp-idf/export.sh
 
-# Compilar solo para NM-CYD-C5 (tu placa)
+# Compilar para NM-CYD-C5 (tarjeta única soportada)
 make nm-cyd-c5
-
-# Verificar compilación de las 4 placas soportadas
-make all-boards
 ```
 Los binarios generados (`CYM-NM28C5.bin` y `CYM-NM28C5-full.bin` para flashear en `0x0000`) se exportan en `ESP32C5/binaries-esp32c5/`.
 

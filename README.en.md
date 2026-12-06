@@ -5,7 +5,7 @@
 <h1 align="center">CYM_Coffee_Red — Cheap Yellow Monster (C5 + RF-HAT Edition)</h1>
 
 <p align="center">
-  <b>v3.0.38</b> · Portable Wi-Fi 6, BLE 5, GPS Wardriving, IEEE 802.15.4 &amp; Sub-GHz / NFC / IR security toolkit
+  <b>v3.0.39</b> · Portable Wi-Fi 6, BLE 5, GPS Wardriving, IEEE 802.15.4 &amp; Sub-GHz / NFC / IR security toolkit
 </p>
 
 <p align="center">
@@ -41,18 +41,16 @@
 
 ## Supported Hardware
 
-**`CYM_Coffee_Red`** maintains support exclusively for the following **4 boards**:
+**`CYM_Coffee_Red`** is based **exclusively on the `NM-CYD-C5 (+ NM-RF-HAT)` board**. All other boards have been removed to focus development, field testing, and code cleanup on this single hardware target:
 
-| Board | Target ID | Status |
+| Board | Target ID | Specifications |
 |---|---|---|
-| **NM-CYD-C5 (+ NM-RF-HAT)** | `nm-cyd-c5` | **Primary / preferred hardware** (full RF-HAT, Wi-Fi 6, BLE 5, 802.15.4, GPS). |
-| **Waveshare ESP32-C5-Touch-LCD-2.8** | `ws-c5-28` | Supported (CST3530 capacitive touch, PCF85063A RTC, IMU, CH32V003 battery telemetry). |
-| **Waveshare ESP32-C5-Touch-LCD-3.5** | `ws-c5-35` | Supported (ST7796, FT6336, CH32V006, AXP2101, GPIO28 GPS 9600 baud RX, Audio RTA, QR Decoder). |
-| **Classic CYD** (`ESP32-2432S028R`) | `cyd-2432s028` | Supported (dual-core 2.4 GHz + BLE 4.2; external GPS on P3 UART expansion JST `GPIO1`; Classic USB Debug). |
+| **NM-CYD-C5 (+ NM-RF-HAT)** | `nm-cyd-c5` | ESP32-C5 (RISC-V 240 MHz, 16 MB Flash, 8 MB PSRAM), dual-band Wi-Fi 6 (2.4 + 5 GHz), BLE 5, IEEE 802.15.4, ST7789 + XPT2046, microSD, GPS (`P5`), vibrator, WS2812, and full **NM-RF-HAT** support (CC1101, nRF24L01+, PN532 NFC, IR, RF433 OOK). |
 
-> **Using another board (`CYD-2432S028-L`, `HackerBox CYD`, `Hosyond ES3C35P`, `Pancake-C5 DIY`, `WS-S3-5B`, etc.)?**  
-> For all other boards, please use the **upstream base project (`JimGat/CYM`)** from which this fork derives:  
-> 🔗 **Upstream Repository:** [`github.com/JimGat/CYM`](https://github.com/JimGat/CYM) · **Upstream Web Flasher:** [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/)
+> **Using any other board (`WS-C5-28`, `WS-C5-35`, `CYD-2432S028`, `Hosyond`, `Pancake-C5`, etc.)?**  
+> This project focuses solely on `NM-CYD-C5`. For any other board, please use the **upstream base project (`JimGat/CYM`)** or **Bruce**:  
+> 🔗 **Upstream base project (CYM):** [`github.com/JimGat/CYM`](https://github.com/JimGat/CYM) · [`jimgat.github.io/CYM`](https://jimgat.github.io/CYM/)  
+> 🔗 **Multi-board alternative (Bruce):** [`github.com/pr3y/Bruce`](https://github.com/pr3y/Bruce)
 
 ---
 
@@ -62,11 +60,8 @@
 # 1. Source ESP-IDF 6.0 (or use container docker.io/espressif/idf:release-v6.0)
 . /path/to/esp-idf/export.sh
 
-# 2. Build for NM-CYD-C5 (primary board)
+# 2. Build for NM-CYD-C5 (the sole supported board)
 make nm-cyd-c5
-
-# 3. Verify all 4 supported boards
-make all-boards
 ```
 
 * Exported images (`CYM-NM28C5.bin` + `CYM-NM28C5-full.bin` at offset `0x0000`) are placed in `ESP32C5/binaries-esp32c5/`.

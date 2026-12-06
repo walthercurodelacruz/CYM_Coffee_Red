@@ -15,32 +15,8 @@
 #include "sdkconfig.h"
 #include <stdbool.h>
 
-// ── Board header dispatch ────────────────────────────────────────────────────
-
-#if defined(CONFIG_BOARD_NM_CYD_C5)
-#  include "boards/nm_cyd_c5.h"
-#elif defined(CONFIG_BOARD_WS_C5_28)
-#  include "boards/ws_c5_28.h"
-#elif defined(CONFIG_BOARD_WS_C5_35)
-#  include "boards/ws_c5_35.h"
-#elif defined(CONFIG_BOARD_PANCAKE_C5)
-#  include "boards/pancake_c5.h"
-#elif defined(CONFIG_BOARD_CYD2USB)
-#  include "boards/cyd2usb.h"
-#elif defined(CONFIG_BOARD_WS_S3_5B)
-#  include "boards/ws_s3_5b.h"
-#elif defined(CONFIG_BOARD_HOSYOND_S3_35)
-#  include "boards/hosyond_s3_35.h"
-#elif defined(CONFIG_BOARD_HOSYOND_S3_28)
-#  include "boards/hosyond_s3_28.h"
-#elif defined(CONFIG_BOARD_HOSYOND_S3_40)
-#  include "boards/hosyond_s3_40.h"
-#else
-// Fallback: default to NM-CYD-C5 if no board is explicitly configured.
-// This ensures the existing build (which predates Kconfig board selection)
-// continues to compile without changes to sdkconfig.
-#  include "boards/nm_cyd_c5.h"
-#endif
+// ── Board header (NM-CYD-C5 only) ────────────────────────────────────────────
+#include "boards/nm_cyd_c5.h"
 
 // ── Capability and pin fallbacks ─────────────────────────────────────────────
 // Board headers define only physically present features. Shared code consumes
